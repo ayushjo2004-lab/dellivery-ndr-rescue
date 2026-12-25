@@ -1,0 +1,33 @@
+{
+  "name": "dellivery-ndr-rescue",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Dellivery NDR Rescue — an AI agent that saves failed cash-on-delivery deliveries on a WhatsApp-style chat and writes outcomes back to the TMS.",
+  "scripts": {
+    "dev": "next dev",
+    "build": "next build",
+    "start": "next start",
+    "typecheck": "tsc --noEmit",
+    "test": "tsx --test tests/*.test.ts",
+    "eval": "tsx scripts/run-eval.ts",
+    "seed": "tsx scripts/seed-demo.ts",
+    "smoke": "tsx scripts/live-smoke.ts"
+  },
+  "dependencies": {
+    "lucide-react": "1.96.0",
+    "next": "16.5.3",
+    "react": "19.3.1",
+    "react-dom": "19.3.1",
+    "zod": "4.6.7"
+  },
+  "devDependencies": {
+    "@types/node": "24.19.5",
+    "@types/react": "19.3.4",
+    "@types/react-dom": "19.3.0",
+    "tsx": "4.23.16",
+    "typescript": "5.9.3"
+  },
+  "engines": {
+    "node": ">=20.9.0"
+  }
+}
