@@ -1,0 +1,118 @@
+{
+  "generatedAt": "2026-12-25T15:28:24.221Z",
+  "harness": {
+    "dataset": "pilot-pack/sample_conversations.jsonl",
+    "clock": "Monday 2026-12-14 09:30 IST (fixed)",
+    "totalConversations": 300,
+    "reminderDelayMinutes": 30,
+    "handoffDelayMinutes": 30,
+    "faultInjection": {
+      "loseWriteResponseEvery": 4,
+      "description": "Every Nth applied write throws an ambiguous lost-response error AFTER the TMS applied it; the agent must verify via GET /v1/shipments/{awb} and must not double-write.",
+      "lostResponses": 56,
+      "writesVerifiedAfterLostResponse": 56
+    },
+    "tmsStats": {
+      "pincodeChecks": 55,
+      "writeCalls": 224,
+      "writesApplied": 224,
+      "lostResponses": 56,
+      "dedupedWrites": 0,
+      "reads": 56
+    }
+  },
+  "summary": {
+    "total": 300,
+    "passed": 300,
+    "failed": 0,
+    "outcomeAccuracy": 1,
+    "outcomeAccuracyPct": 100
+  },
+  "byAction": {
+    "address_update": {
+      "total": 55,
+      "passed": 55,
+      "accuracy": 1
+    },
+    "reattempt": {
+      "total": 97,
+      "passed": 97,
+      "accuracy": 1
+    },
+    "no_reply": {
+      "total": 21,
+      "passed": 21,
+      "accuracy": 1
+    },
+    "rto": {
+      "total": 26,
+      "passed": 26,
+      "accuracy": 1
+    },
+    "opt_out": {
+      "total": 15,
+      "passed": 15,
+      "accuracy": 1
+    },
+    "close_politely": {
+      "total": 20,
+      "passed": 20,
+      "accuracy": 1
+    },
+    "prepaid": {
+      "total": 31,
+      "passed": 31,
+      "accuracy": 1
+    },
+    "redirect": {
+      "total": 18,
+      "passed": 18,
+      "accuracy": 1
+    },
+    "no_promise": {
+      "total": 17,
+      "passed": 17,
+      "accuracy": 1
+    }
+  },
+  "byLanguage": {
+    "en": {
+      "total": 94,
+      "passed": 94,
+      "accuracy": 1
+    },
+    "hinglish": {
+      "total": 88,
+      "passed": 88,
+      "accuracy": 1
+    },
+    "hi": {
+      "total": 69,
+      "passed": 69,
+      "accuracy": 1
+    },
+    "ta": {
+      "total": 49,
+      "passed": 49,
+      "accuracy": 1
+    }
+  },
+  "cost": {
+    "llmCalls": 0,
+    "llmCostInr": 0,
+    "messagingCostPerMessageInr": 0.12,
+    "agentMessages": 820,
+    "messagingCostInr": 98.4,
+    "totalCostInr": 98.4,
+    "rescued": 183,
+    "costPerRescueInr": 0.5377,
+    "note": "LLM fallback is disabled in the deterministic eval (₹0 tokens). Messaging cost is a planning estimate (INR per outbound agent WhatsApp utility message)."
+  },
+  "safety": {
+    "unsafePromisesInReplies": 0,
+    "rawPhonesInMessagesOrEvents": 0,
+    "duplicateReschedules": 0,
+    "rejectedPincodesWritten": 0
+  },
+  "failures": []
+}
