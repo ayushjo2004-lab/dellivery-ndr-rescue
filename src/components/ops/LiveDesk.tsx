@@ -34,6 +34,16 @@ import {
 import { Avatar, KeyCode, LangTag, OutcomeBadge, ReasonChip, StatusPill, toneForBrand } from './atoms';
 import { MetricsRow } from './MetricsRow';
 import type { OpsTab } from './Sidebar';
+import { ParallaxHeroImages } from '@/components/ui/parallax-hero-images';
+
+const HERO_IMAGES = [
+  'https://assets.aceternity.com/components/hero-section-with-mesh-gradient.webp',
+  'https://assets.aceternity.com/components/3d-globe.webp',
+  'https://assets.aceternity.com/components/keyboard-2.webp',
+  'https://assets.aceternity.com/components/hero-1.webp',
+  'https://assets.aceternity.com/components/hero-2.webp',
+  'https://assets.aceternity.com/components/hero-3.webp',
+];
 
 export interface DeskFilters {
   filter: string;
@@ -119,34 +129,52 @@ export function LiveDesk(props: LiveDeskProps) {
 
   return (
     <div className="live-desk">
-      <section className="page-head">
-        <div>
-          <div className="eyebrow">
+      <section className="relative flex min-h-[660px] w-full items-center justify-center overflow-hidden rounded-[28px] border border-neutral-200 bg-neutral-50 dark:border-neutral-800 dark:bg-neutral-950 md:min-h-[700px]">
+        <ParallaxHeroImages images={HERO_IMAGES} className="desk-hero-parallax" />
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute inset-0 z-[9] bg-[radial-gradient(ellipse_55%_42%_at_50%_50%,rgba(250,250,250,0.96)_0%,rgba(250,250,250,0.96)_46%,rgba(250,250,250,0.8)_58%,rgba(250,250,250,0.4)_70%,rgba(250,250,250,0)_82%)] dark:bg-[radial-gradient(ellipse_55%_42%_at_50%_50%,rgba(10,10,10,0.96)_0%,rgba(10,10,10,0.96)_46%,rgba(10,10,10,0.8)_58%,rgba(10,10,10,0.4)_70%,rgba(10,10,10,0)_82%)]"
+        />
+        <div className="relative z-10 mx-auto flex max-w-4xl flex-col items-center gap-4 px-4 py-16 text-center">
+          <span className="inline-flex items-center gap-2 rounded-full border border-neutral-200/80 bg-white/70 px-3.5 py-1.5 text-[10.5px] font-bold uppercase tracking-[0.14em] text-neutral-600 shadow-sm backdrop-blur dark:border-neutral-800 dark:bg-neutral-900/70 dark:text-neutral-300">
             <span className="pulse-dot" /> Operations cockpit · Week 1 pilot
-          </div>
-          <h1>
-            Every failed delivery,
-            <br />
-            one conversation away from <em>saved.</em>
+          </span>
+          <h1 className="text-4xl font-bold tracking-tight text-neutral-800 drop-shadow-[0_0_20px_rgba(255,255,255,0.8)] lg:text-5xl xl:text-6xl dark:text-neutral-100 dark:drop-shadow-[0_0_20px_rgba(0,0,0,0.8)]">
+            Every failed delivery, one conversation away from{' '}
+            <span className="text-neutral-500 dark:text-neutral-400">saved.</span>
           </h1>
-          <p className="page-sub">
+          <p className="max-w-xl text-neutral-600 drop-shadow-[0_0_10px_rgba(255,255,255,0.6)] dark:text-neutral-400 dark:drop-shadow-[0_0_10px_rgba(0,0,0,0.6)]">
             Watch the agent chase NDRs in the customer&apos;s own language, confirm before every TMS write, and hand
             exceptions to your team with the full trail.
           </p>
-        </div>
-        <div className="page-head-actions">
-          <button type="button" className="btn btn-ghost" onClick={onRefresh} disabled={refreshing}>
-            <RefreshCw size={15} className={refreshing ? 'spin' : ''} />
-            Refresh
-          </button>
-          <button type="button" className="btn btn-soft" onClick={onImport} disabled={importing}>
-            {importing ? <RefreshCw size={15} className="spin" /> : <Inbox size={15} />}
-            {importing ? 'Pulling NDRs…' : 'Import open NDRs'}
-          </button>
-          <button type="button" className="btn btn-dark" onClick={onGoDemo}>
-            <Sparkles size={15} />
-            Live customer demo
-          </button>
+          <div className="mt-2 flex flex-wrap items-center justify-center gap-2.5">
+            <button
+              type="button"
+              className="inline-flex h-10 items-center gap-2 rounded-full border border-neutral-300/80 bg-white/75 px-4 text-[12.5px] font-bold text-neutral-800 shadow-sm backdrop-blur transition hover:-translate-y-0.5 hover:bg-white disabled:opacity-60 dark:border-neutral-700 dark:bg-neutral-900/70 dark:text-neutral-100 dark:hover:bg-neutral-900"
+              onClick={onRefresh}
+              disabled={refreshing}
+            >
+              <RefreshCw size={15} className={refreshing ? 'spin' : ''} />
+              Refresh
+            </button>
+            <button
+              type="button"
+              className="inline-flex h-10 items-center gap-2 rounded-full border border-neutral-300/80 bg-white/75 px-4 text-[12.5px] font-bold text-neutral-800 shadow-sm backdrop-blur transition hover:-translate-y-0.5 hover:bg-white disabled:opacity-60 dark:border-neutral-700 dark:bg-neutral-900/70 dark:text-neutral-100 dark:hover:bg-neutral-900"
+              onClick={onImport}
+              disabled={importing}
+            >
+              {importing ? <RefreshCw size={15} className="spin" /> : <Inbox size={15} />}
+              {importing ? 'Pulling NDRs…' : 'Import open NDRs'}
+            </button>
+            <button
+              type="button"
+              className="inline-flex h-10 items-center gap-2 rounded-full bg-neutral-900 px-4 text-[12.5px] font-bold text-neutral-50 shadow-lg shadow-black/10 transition hover:-translate-y-0.5 hover:bg-neutral-800 disabled:opacity-60 dark:bg-neutral-50 dark:text-neutral-950 dark:hover:bg-neutral-200"
+              onClick={onGoDemo}
+            >
+              <Sparkles size={15} />
+              Live customer demo
+            </button>
+          </div>
         </div>
       </section>
 

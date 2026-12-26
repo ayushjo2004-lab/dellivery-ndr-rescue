@@ -9,12 +9,6 @@ import { LiveDesk, type DeskFilters } from './ops/LiveDesk';
 import { PilotBrief } from './ops/PilotBrief';
 import { Sidebar, type OpsTab } from './ops/Sidebar';
 
-const TAB_LABEL: Record<OpsTab, string> = {
-  desk: 'Live Desk',
-  eval: 'Eval Report',
-  brief: 'Pilot Brief',
-};
-
 const DEFAULT_FILTERS: DeskFilters = { filter: 'all', reason: 'all', language: 'all', q: '' };
 
 interface Notice {
@@ -302,28 +296,11 @@ export default function OpsConsole() {
   const goDemo = useCallback(() => router.push('/demo'), [router]);
 
   return (
-    <div className="app-shell">
-      <Sidebar tab={tab} onTab={setTab} metrics={data?.metrics || null} onDemo={goDemo} />
+    <div className="site-shell">
+      <Sidebar tab={tab} onTab={setTab} onDemo={goDemo} clock={clock} />
 
-      <div className="main-col">
-        <header className="topbar">
-          <div className="topbar-left">
-            <span className="topbar-crumb">Dellivery NDR Rescue</span>
-            <span className="topbar-sep">/</span>
-            <span className="topbar-current">{TAB_LABEL[tab]}</span>
-          </div>
-          <div className="topbar-right">
-            <span className="topbar-chip topbar-chip-live">
-              <span className="pulse-dot pulse-lime" /> Sandbox TMS connected
-            </span>
-            <span className="topbar-date">{clock || 'IST'} IST</span>
-            <span className="topbar-avatar" title="Pilot operator">
-              AJ
-            </span>
-          </div>
-        </header>
-
-        <main className="main-content">
+      <main className="site-main">
+        <div className="site-main-inner">
           {tab === 'desk' && (
             <LiveDesk
               data={data}
@@ -349,8 +326,8 @@ export default function OpsConsole() {
           )}
           {tab === 'eval' && <EvalReport />}
           {tab === 'brief' && <PilotBrief onTab={setTab} onDemo={goDemo} />}
-        </main>
-      </div>
+        </div>
+      </main>
 
       {notice && (
         <div className={`toast ${notice.kind === 'success' ? 'toast-success' : 'toast-error'}`} role="status">

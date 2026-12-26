@@ -13,24 +13,24 @@ export function renderTour() {
 
   <figure class="shot tour-fig hero">
     <div class="shot-frame"><img src="screenshots/ops-console.png" alt="Ops cockpit Live Desk"></div>
-    <figcaption><span class="fig-label">Fig 1</span><strong>Live Desk — one reminder, then a handoff the desk can act on.</strong> The selected conversation (AWB MOCK000007, “Not reachable”) shows the reason-specific opener, a single reminder, the autopilot-paused handoff notice, a queued voice-callback task with a masked phone number, and no write-back because the customer never confirmed one.</figcaption>
+    <figcaption><span class="fig-label">Fig 1</span><strong>Live Desk — a human handoff the desk can act on.</strong> The selected conversation (AWB MOCK000024, “COD not ready”) shows the reason-specific opener, the customer’s request for a human agent, the autopilot-paused handoff notice, a queued voice-callback task with a masked phone number, and no write-back because the customer never confirmed one.</figcaption>
   </figure>
   <ul class="lookfor">
     <li><b>KPI row</b> — Contacted, Rescued, Resolved, Time to resolve and Cost per rescue, all computed live from the store.</li>
     <li><b>Queue &amp; filters</b> — status chips (All, Active, Rescued, Handoff, Human, STOP), reason and language selects, search across name, AWB, brand and city.</li>
-    <li><b>Conversation pane</b> — full bilingual chat with stage labels (reason-specific opener, single reminder) and the handoff event.</li>
+    <li><b>Conversation pane</b> — full chat with stage labels (reason-specific opener, autopilot) and the handoff event.</li>
     <li><b>Context rail</b> — shipment facts, reminder/handoff timers, voice-callback controls, TMS write-backs (none yet), full timeline and TMS record.</li>
   </ul>
 
   <div class="tour-page">
     <figure class="shot tour-fig">
       <div class="shot-frame"><img src="screenshots/ops-detail-verified.png" alt="Verified write-back after a lost response"></div>
-      <figcaption><span class="fig-label">Fig 2</span><strong>A lost response verified, not retried.</strong> A Tamil conversation for AWB MOCK000004 (“Refused at door”, COD ₹1,048): after the customer says “ஆம்” (yes), the RTO write-back is recorded as <code>succeeded · Rto</code> with key <code>ndr:MOCK000004:rto</code> and the badge <em>“Verified after a lost response — no second write sent”</em>. The phone number is masked throughout; <em>Take over</em> stays one click away.</figcaption>
+      <figcaption><span class="fig-label">Fig 2</span><strong>A lost response verified, not retried.</strong> An English conversation for AWB MOCK000030 (Wakefit, “Not reachable”, COD ₹1,010): after the customer confirms “Monday morning” with “Yes”, the re-attempt write-back is recorded as <code>succeeded · Reattempt</code> after 7 attempts, with key <code>ndr:MOCK000030:reattempt:…</code> and the badge <em>“Verified after a lost response — no second write sent”</em>. The phone number is masked throughout; <em>Take over</em> stays one click away.</figcaption>
     </figure>
     <ul class="lookfor">
-      <li><b>Same key on every attempt</b> — the write-back was attempted through the fault-injecting mock; only one write was applied, confirmed by reading the shipment back.</li>
+      <li><b>Same key on every attempt</b> — the write-back was attempted through the fault-injecting mock (every fourth applied write returns a lost response); only one write was applied, confirmed by reading the shipment back.</li>
       <li><b>Confirm, then write, then confirm again</b> — the agent asks before the write and reports the TMS-confirmed outcome after it.</li>
-      <li><b>Language fidelity</b> — the Tamil customer receives Tamil script replies; reason, amount and item are carried into the copy.</li>
+      <li><b>Reason fidelity</b> — the opener, confirmation and success copy carry the Wakefit brand, item and an IST-validated slot (Monday, 28 December 2026, morning; Sundays are refused).</li>
       <li><b>Nothing hidden</b> — action, key, attempt count, verification badge, timeline (10 events) and TMS record (2) sit beside the chat.</li>
     </ul>
   </div>
@@ -66,7 +66,7 @@ export function renderTour() {
     <div class="cols-2 wide-left">
       <div>
         <h2 style="margin-top:0">Customer demo on mobile (390 px)</h2>
-        <p>The full flow fits a phone: the reason and language picker, “Under the hood” state card, and a complete WhatsApp-style chat. The capture shown is Bewakoof’s Hinglish opener for a “Not reachable” NDR — the same four-language, five-reason agent that powers the Live Desk.</p>
+        <p>The full flow fits a phone: the reason and language picker, “Under the hood” state card, and a complete WhatsApp-style chat. The capture shown is boAt’s Hinglish opener for a “Not reachable” NDR — the same four-language, five-reason agent that powers the Live Desk.</p>
         <ul>
           <li><strong>Opener</strong> — explains the failed COD attempt, offers today → +3 days (no Sunday) with morning, afternoon or evening slots, and lists STOP.</li>
           <li><strong>Quick replies</strong> — “Kal subah theek hai”, “Parso shaam ko bhej do”, “Nahi chahiye ab, wapas le jao” — mapped to re-attempt, another slot, or RTO.</li>
@@ -80,7 +80,7 @@ export function renderTour() {
       </div>
       <div class="phone-tall">
         <div class="phone-shot"><img src="screenshots/demo-mobile.png" alt="Customer demo on a 390 px mobile viewport"></div>
-        <p class="small muted" style="text-align:center;margin-top:5pt">Fig 5 — Mobile demo at 390 px (Hinglish, Bewakoof, Not reachable).</p>
+        <p class="small muted" style="text-align:center;margin-top:5pt">Fig 5 — Mobile demo at 390 px (Hinglish, boAt, Not reachable).</p>
       </div>
     </div>
   </div>

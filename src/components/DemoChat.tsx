@@ -734,7 +734,7 @@ export default function DemoChat() {
             <span>
               <Bot size={14} /> Agent replies in English, Hinglish, हिंदी &amp; தமிழ்
             </span>
-            <button type="button" className="text-link text-link-light" onClick={() => router.push('/')}>
+            <button type="button" className="text-link" onClick={() => router.push('/')}>
               See it on the Live Desk <ArrowRight size={13} />
             </button>
           </div>

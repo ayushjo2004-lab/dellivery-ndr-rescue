@@ -17,7 +17,6 @@ Built for the Dellivery 5-day FDE placement brief (India AI Open, Round 2).
 | **Customer demo** | https://dellivery-ndr-rescue-six-zeta.vercel.app/demo |
 | **Evaluation tab** | https://dellivery-ndr-rescue-six-zeta.vercel.app/?tab=eval |
 | **Pilot brief tab** | https://dellivery-ndr-rescue-six-zeta.vercel.app/?tab=brief |
-| **Parallax hero demo** | https://dellivery-ndr-rescue-six-zeta.vercel.app/parallax |
 | **Handbook (PDF)** | [`docs/Dellivery-NDR-Rescue-Handbook.pdf`](docs/Dellivery-NDR-Rescue-Handbook.pdf) |
 | **Discovery doc** | [`docs/discovery.md`](docs/discovery.md) |
 | **Architecture** | [`docs/architecture.md`](docs/architecture.md) |
@@ -66,6 +65,8 @@ Dellivery loses **18% of COD shipments on the first attempt** and each RTO costs
 | Pilot brief tab | Demo on mobile |
 |---|---|
 | ![Pilot brief](docs/screenshots/ops-brief.png) | ![Mobile demo](docs/screenshots/demo-mobile.png) |
+
+The interface runs on one neutral token system (`src/app/(ops)/globals.css`) that switches between light (`#fafafa`) and dark (`#0a0a0a`) with `prefers-color-scheme`, with dark "feature" cards for emphasis. The Live Desk opens on an Aceternity-style parallax hero — adapted from [Parallax Hero Images](https://ui.aceternity.com/components/parallax-hero-images) and rendered with the product's own copy and actions, built with Tailwind CSS v4 and `motion/react`.
 
 ---
 
@@ -178,7 +179,7 @@ curl -s -X POST "$BASE/api/eval/conversations/<id>/reminder" -H 'Content-Type: a
 | Agent messages | 820 |
 | Estimated cost | ₹98.40 messaging; **₹0.5377 per rescued shipment** (LLM fallback disabled in deterministic eval → ₹0 tokens) |
 
-Full report: [`data/eval_report.json`](data/eval_report.json). The committed report is displayed in the ops cockpit under the **Evaluation** tab and served at `GET /api/ops/eval`.
+Full report: [`data/eval_report.json`](data/eval_report.json). The committed report is displayed in the ops cockpit under the **Eval Report** tab and served at `GET /api/ops/eval`.
 
 ### Tests
 
@@ -238,7 +239,7 @@ dellivery-ndr-rescue/
 ├─ scripts/                  run-eval.ts, seed-demo.ts, live-smoke.ts, handbook builders
 ├─ src/
 │  ├─ app/                   Next.js App Router pages, 22 API routes, styles
-│  ├─ components/            OpsConsole, LiveDesk, DemoChat, ops/* subcomponents
+│  ├─ components/            OpsConsole, LiveDesk, DemoChat, ops/* and ui/parallax-hero-images
 │  └─ lib/
 │     ├─ agent/              engine, nlu, parsers, copy, llm
 │     ├─ safety/             guard, pii

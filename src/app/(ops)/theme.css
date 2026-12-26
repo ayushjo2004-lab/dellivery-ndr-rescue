@@ -1,0 +1,70 @@
+/* ==========================================================================
+   Shared theme helpers loaded after the cockpit and demo stylesheets.
+   ========================================================================== */
+
+.brand-mark {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 40px;
+  height: 40px;
+  border-radius: 13px;
+  background: var(--ink);
+  color: var(--bg);
+  flex: none;
+  box-shadow: 0 10px 22px -12px rgba(10, 10, 10, 0.45);
+}
+
+.brand-mark-sm {
+  width: 34px;
+  height: 34px;
+  border-radius: 10px;
+  box-shadow: none;
+}
+
+/* Demo header: keep the brand lockup aligned with the neutral nav. */
+.demo-nav-brand .brand-mark {
+  transition: transform 0.16s ease;
+}
+
+.demo-nav-brand:hover .brand-mark {
+  transform: translateY(-1px) rotate(-3deg);
+}
+
+/* The cockpit shell has its own sticky header; keep anchor jumps clear of it. */
+.site-main [id] {
+  scroll-margin-top: calc(var(--header-h) + 18px);
+}
+
+@media (max-width: 720px) {
+  .site-main [id] {
+    scroll-margin-top: 110px;
+  }
+}
+
+/* Parallax hero: keep small and mid-size screens calm — only the top pair of
+   floating cards stays visible, lifted clear of the status badge and headline. */
+@media (max-width: 1199px) {
+  .desk-hero-parallax > div:nth-child(n + 3) {
+    display: none;
+  }
+  .desk-hero-parallax > div:nth-child(1),
+  .desk-hero-parallax > div:nth-child(2) {
+    top: 3% !important;
+  }
+}
+@media (min-width: 768px) and (max-width: 1199px) {
+  .desk-hero-parallax > div:nth-child(1) img,
+  .desk-hero-parallax > div:nth-child(2) img {
+    width: 17rem;
+    height: 10.5rem;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .brand-mark,
+  .demo-nav-brand:hover .brand-mark {
+    transition: none;
+    transform: none;
+  }
+}
