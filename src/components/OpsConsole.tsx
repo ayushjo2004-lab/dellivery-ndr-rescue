@@ -347,7 +347,7 @@ export default function OpsConsole() {
               onTab={setTab}
             />
           )}
-          {tab === 'eval' && <EvalReport onTab={setTab} />}
+          {tab === 'eval' && <EvalReport />}
           {tab === 'brief' && <PilotBrief onTab={setTab} onDemo={goDemo} />}
         </main>
       </div>

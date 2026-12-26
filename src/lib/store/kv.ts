@@ -276,7 +276,7 @@ const g = globalThis as unknown as { __ndrKvDriver?: KvDriver };
  *   2. Upstash REST env     → production / preview on Vercel
  *   3. Vercel Blob token    → durable first-party store (no Marketplace terms needed)
  *   4. otherwise on Vercel  → warm-lambda memory fallback
- *   5. otherwise            → JSON file in .data/ (local VS Code development)
+ *   5. otherwise            → JSON file in .data/ (local development)
  */
 export function getKvDriver(): KvDriver {
   if (g.__ndrKvDriver) return g.__ndrKvDriver;

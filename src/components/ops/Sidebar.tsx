@@ -24,7 +24,7 @@ interface SidebarProps {
 const NAV: Array<{ id: OpsTab; label: string; hint: string; icon: typeof LayoutDashboard }> = [
   { id: 'desk', label: 'Live Desk', hint: 'Conversations & takeovers', icon: LayoutDashboard },
   { id: 'eval', label: 'Eval Report', hint: '300-conversation harness', icon: FlaskConical },
-  { id: 'brief', label: 'Pilot Brief', hint: 'Architecture & checklist', icon: BookOpen },
+  { id: 'brief', label: 'Pilot Brief', hint: 'Architecture & rollout', icon: BookOpen },
 ];
 
 export function Sidebar({ tab, onTab, metrics, onDemo }: SidebarProps) {

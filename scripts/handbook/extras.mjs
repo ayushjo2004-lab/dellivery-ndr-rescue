@@ -25,7 +25,7 @@ export function renderTour() {
   <div class="tour-page">
     <figure class="shot tour-fig">
       <div class="shot-frame"><img src="screenshots/ops-detail-verified.png" alt="Verified write-back after a lost response"></div>
-      <figcaption><span class="fig-label">Fig 2</span><strong>A lost response verified, not retried.</strong> A Tamil conversation for AWB MOCK000084 (“Refused at door”, COD ₹1,048): after the customer says “ஆம்” (yes), the RTO write-back is recorded as <code>succeeded · Rto</code> with key <code>ndr:MOCK000084:rto</code> and the badge <em>“Verified after lost response — no second write sent”</em>. The phone number is masked throughout; <em>Take over</em> stays one click away.</figcaption>
+      <figcaption><span class="fig-label">Fig 2</span><strong>A lost response verified, not retried.</strong> A Tamil conversation for AWB MOCK000004 (“Refused at door”, COD ₹1,048): after the customer says “ஆம்” (yes), the RTO write-back is recorded as <code>succeeded · Rto</code> with key <code>ndr:MOCK000004:rto</code> and the badge <em>“Verified after a lost response — no second write sent”</em>. The phone number is masked throughout; <em>Take over</em> stays one click away.</figcaption>
     </figure>
     <ul class="lookfor">
       <li><b>Same key on every attempt</b> — the write-back was attempted through the fault-injecting mock; only one write was applied, confirmed by reading the shipment back.</li>
@@ -320,7 +320,7 @@ export function renderAppendixRepo() {
     <table>
       <thead><tr><th style="width:29%">Path</th><th>What it answers</th></tr></thead>
       <tbody>
-        <tr><td><code>README.md</code></td><td>Quick start, environment variables, feature map, API reference and evaluation results — on GitHub</td></tr>
+        <tr><td><code>README.md</code></td><td>Overview, screenshots, architecture, API reference and evaluation results — on GitHub</td></tr>
         <tr><td><code>docs/discovery.md</code></td><td>M1 — problem, users, desk rules R1–R12, scope, risks and open questions</td></tr>
         <tr><td><code>docs/architecture.md</code></td><td>System context, engine flow, TMS write-back state machine, privacy and trade-offs</td></tr>
         <tr><td><code>docs/deployment.md</code></td><td>Vercel deployment, Blob/Upstash storage, cron, seeding, verification and the TMS-outage runbook</td></tr>

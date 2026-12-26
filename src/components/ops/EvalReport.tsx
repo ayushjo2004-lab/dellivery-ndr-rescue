@@ -3,7 +3,6 @@
 import { useCallback, useEffect, useState } from 'react';
 import {
   AlertTriangle,
-  ArrowRight,
   BadgeCheck,
   CheckCircle2,
   FlaskConical,
@@ -14,7 +13,6 @@ import {
   WifiOff,
 } from 'lucide-react';
 import { cx, inr, pct } from '@/lib/format';
-import type { OpsTab } from './Sidebar';
 
 interface ActionStat {
   total: number;
@@ -93,7 +91,7 @@ const LANG_LABEL: Record<string, string> = {
   ta: 'தமிழ்',
 };
 
-export function EvalReport({ onTab }: { onTab: (tab: OpsTab) => void }) {
+export function EvalReport() {
   const [report, setReport] = useState<EvalReportData | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
@@ -402,19 +400,6 @@ export function EvalReport({ onTab }: { onTab: (tab: OpsTab) => void }) {
         </article>
       </section>
 
-      <section className="eval-cta panel">
-        <div>
-          <div className="eyebrow">How this maps to the evaluation checklist</div>
-          <h2>Every point has a place in the build.</h2>
-          <p>
-            Discovery, TMS integration, conversation agent, write-back, ops console, safety and engineering each map to
-            code, tests and an evaluator-ready API surface.
-          </p>
-        </div>
-        <button type="button" className="btn btn-dark" onClick={() => onTab('brief')}>
-          Open the checklist mapping <ArrowRight size={15} />
-        </button>
-      </section>
     </div>
   );
 }

@@ -358,7 +358,7 @@ function EmptyDesk({
           </button>
         </div>
         <button type="button" className="text-link" onClick={() => onTab('brief')}>
-          Read the pilot brief &amp; checklist mapping <ArrowRight size={13} />
+          Read the pilot brief <ArrowRight size={13} />
         </button>
       </div>
     </section>

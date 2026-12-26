@@ -6,7 +6,6 @@ import {
   BookOpen,
   Bot,
   CalendarClock,
-  CheckCircle2,
   Clock,
   Database,
   FlaskConical,
@@ -16,7 +15,6 @@ import {
   Lock,
   MapPin,
   MessageSquareText,
-  Package,
   PhoneCall,
   RefreshCw,
   Route,
@@ -77,65 +75,6 @@ const REASON_PLAYBOOK = [
     tone: 'coral',
   },
 ] as const;
-
-const CHECKLIST = [
-  {
-    area: 'Discovery & scoping',
-    weight: '10 pts',
-    where: 'docs/discovery.md (≤ 2 pages)',
-    evidence: 'Users, current process, RTO & re-attempt success metrics, scope / non-scope, risks.',
-  },
-  {
-    area: 'TMS integration',
-    weight: '15 pts',
-    where: 'src/lib/tms/*',
-    evidence:
-      '29 req/min per key sliding limiter, exponential backoff + jitter, Retry-After, paginated NDR listing, pincode lookup, deterministic Idempotency-Keys, lost-response verification.',
-  },
-  {
-    area: 'Conversation agent',
-    weight: '20 pts',
-    where: 'src/lib/agent/*',
-    evidence:
-      'Reason-specific openers; en / Hinglish / hi / ta replies; structured outcomes; confirm before write then confirm after; one reminder then ops handoff; STOP, abuse close, off-topic redirect, no-promise boundary.',
-  },
-  {
-    area: 'Write-back',
-    weight: '15 pts',
-    where: 'engine.ts · scripts/run-eval.ts',
-    evidence:
-      'Pending record persisted before network; hash-scoped idempotency keys per action; verify via GET after ambiguous failure; per-shipment timeline; ops retry with the same key. 56/56 lost responses recovered, 0 double writes.',
-  },
-  {
-    area: 'Ops console',
-    weight: '15 pts',
-    where: '/ · Live Desk',
-    evidence:
-      'Live list, search, filters (status, reason, language), conversation view, human takeover & manual reply, metrics for contacted, resolved, rescued %, time to resolve, cost per rescue.',
-  },
-  {
-    area: 'Safety',
-    weight: '10 pts',
-    where: 'src/lib/safety/* · crypto.ts',
-    evidence:
-      'PII masked in logs, prompts and browser payloads; per-conversation TMS keys AES-256-GCM encrypted; unsafe refund / discount / free-delivery promises blocked in templates and manual replies; STOP = permanent opt-out.',
-  },
-  {
-    area: 'Engineering, deployment & docs',
-    weight: '15 pts',
-    where: 'repo · /docs · Vercel',
-    evidence:
-      'Next.js 16 + TypeScript, VS Code tasks/settings, unit tests + mock TMS, 300-conversation eval harness, README + discovery + architecture + deployment docs, live Vercel deployment.',
-  },
-  {
-    area: 'Bonus',
-    weight: '+30 pts',
-    where: 'engine · copy · voice-call extension',
-    evidence:
-      'Pincode serviceability check (live TMS call, before write), full Tamil & Hindi script replies, and a provider-agnostic voice-call queue for no-reply handoffs (dry-run until a voice provider is connected).',
-    bonus: true,
-  },
-];
 
 const ENDPOINTS = [
   {
@@ -222,28 +161,6 @@ const ROLLOUT = [
       'Scale brand-by-brand via config; attach the actual voice-call provider.',
     ],
   },
-];
-
-const WALKTHROUGH = [
-  {
-    q: '“Why should I trust this with a wrong reschedule?”',
-    a: 'The agent repeats the date and slot back and waits for an explicit yes. Only then does it write. Each write carries a deterministic Idempotency-Key derived from AWB + date + slot, and the pending record is persisted before the network call. If a response is lost, it checks the shipment with a GET before doing anything else. A duplicate “Yes” never writes twice. If TMS still says no, the conversation goes to your team with the same key ready to retry.',
-  },
-  {
-    q: '“What did you deliberately leave out?”',
-    a: 'No refunds, discounts, free delivery or cash compensation can be promised — by templates, LLM or a human reply in the console. We do not manage refunds, change prices, or promise a delivery time beyond the TMS-confirmed slot. Address changes require a serviceable pincode. Out-of-window and Sunday requests are adjusted or rejected before any write.',
-  },
-  {
-    q: '“What would you watch in week one?”',
-    a: 'Four numbers on the Live Desk: reach rate, rescued rate (reschedules + address fixes + prepaid switches), median time to resolve, and cost per rescue. Around them: handoffs with no reply, failed write-backs (must stay at zero after retry), STOP rate, and safety-guard blocks. The G1 harness gives the quality floor before real traffic: 300/300 outcomes with 56 lost responses recovered and zero double writes.',
-  },
-];
-
-const STEP_LINKS = [
-  { label: 'discovery.md', where: 'docs/discovery.md', note: '2-page scope, process, metrics, risks' },
-  { label: 'architecture.md', where: 'docs/architecture.md', note: 'Components, sequence, failure handling' },
-  { label: 'evaluation-checklist.md', where: 'docs/evaluation-checklist.md', note: 'Point-by-point evidence mapping' },
-  { label: 'walkthrough-notes.md', where: 'docs/walkthrough-notes.md', note: 'Spoken walkthrough + Q&A' },
 ];
 
 export function PilotBrief({ onTab, onDemo }: { onTab: (tab: 'desk' | 'eval' | 'brief') => void; onDemo: () => void }) {
@@ -439,7 +356,7 @@ export function PilotBrief({ onTab, onDemo }: { onTab: (tab: 'desk' | 'eval' | '
                   <small>29 req/min · backoff + jitter</small>
                 </div>
                 <div className="arch-node">
-                  <Database size={16} /> <strong>Upstash Redis / JSON store</strong>
+                  <Database size={16} /> <strong>Vercel Blob store</strong>
                   <small>conv history · AES-256-GCM TMS key</small>
                 </div>
                 <div className="arch-node">
@@ -452,52 +369,10 @@ export function PilotBrief({ onTab, onDemo }: { onTab: (tab: 'desk' | 'eval' | '
         </div>
       </section>
 
-      <section className="brief-section">
-        <div className="brief-section-head">
-          <div>
-            <div className="eyebrow">03 · Evaluation checklist mapping</div>
-            <h2>Every point has a place in the build.</h2>
-          </div>
-          <p>
-            Each row maps the brief&apos;s criteria to shipped code or docs and the evidence an evaluator can inspect.
-          </p>
-        </div>
-        <div className="checklist-table-wrap">
-          <table className="checklist-table">
-            <thead>
-              <tr>
-                <th>Criterion</th>
-                <th>Weight</th>
-                <th>Where it lives</th>
-                <th>Evidence</th>
-              </tr>
-            </thead>
-            <tbody>
-              {CHECKLIST.map((row) => (
-                <tr key={row.area} className={row.bonus ? 'row-bonus' : ''}>
-                  <td>
-                    <span className="check-area">
-                      <CheckCircle2 size={15} /> {row.area}
-                    </span>
-                  </td>
-                  <td>
-                    <span className={cx('weight-pill', row.bonus && 'weight-bonus')}>{row.weight}</span>
-                  </td>
-                  <td>
-                    <code>{row.where}</code>
-                  </td>
-                  <td>{row.evidence}</td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
-      </section>
-
       <section className="brief-section brief-two-col">
         <div className="brief-panel">
           <div className="eyebrow">
-            <ShieldCheck size={14} /> 04 · Safety rails
+            <ShieldCheck size={14} /> 03 · Safety rails
           </div>
           <h2>Trust is a set of hard stops.</h2>
           <ul className="rail-list">
@@ -542,7 +417,7 @@ export function PilotBrief({ onTab, onDemo }: { onTab: (tab: 'desk' | 'eval' | '
 
         <div className="brief-panel">
           <div className="eyebrow">
-            <Route size={14} /> 05 · Rollout plan
+            <Route size={14} /> 04 · Rollout plan
           </div>
           <h2>From shadow to scaled, in four steps.</h2>
           <ol className="rollout-list">
@@ -569,31 +444,12 @@ export function PilotBrief({ onTab, onDemo }: { onTab: (tab: 'desk' | 'eval' | '
       <section className="brief-section">
         <div className="brief-section-head">
           <div>
-            <div className="eyebrow">06 · Walkthrough</div>
-            <h2>Explaining it to the Dellivery ops head.</h2>
-          </div>
-          <p>Three questions that decide whether the pilot gets the green light — and the honest answers.</p>
-        </div>
-        <div className="walkthrough-grid">
-          {WALKTHROUGH.map((w, i) => (
-            <article key={w.q} className="walkthrough-card">
-              <span className="walkthrough-num">Q{i + 1}</span>
-              <h3>{w.q}</h3>
-              <p>{w.a}</p>
-            </article>
-          ))}
-        </div>
-      </section>
-
-      <section className="brief-section">
-        <div className="brief-section-head">
-          <div>
-            <div className="eyebrow">07 · Evaluator surface</div>
+            <div className="eyebrow">05 · API surface</div>
             <h2>Hooks, endpoints and exact behaviour.</h2>
           </div>
           <p>
             Eval hooks are gated by <code>EVAL_HOOKS_ENABLED=true</code>. Every response is JSON; IDs are stable across
-            warm and cold serverless invocations when Upstash Redis is attached.
+            warm and cold serverless invocations with the durable Vercel Blob store attached.
           </p>
         </div>
         <div className="endpoint-table-wrap">
@@ -626,32 +482,7 @@ export function PilotBrief({ onTab, onDemo }: { onTab: (tab: 'desk' | 'eval' | '
         </div>
       </section>
 
-      <section className="brief-section brief-docs">
-        <div className="brief-panel brief-docs-panel">
-          <div>
-            <div className="eyebrow">
-              <BookOpen size={14} /> In the repository
-            </div>
-            <h2>Take it apart in VS Code.</h2>
-            <p>
-              Open the folder, run <code>npm install</code> then <code>npm run dev</code>. The committed{' '}
-              <code>.vscode</code> tasks run typecheck, tests and the eval harness. The PDF handbook and source ZIP sit
-              beside the project folder.
-            </p>
-          </div>
-          <div className="doc-links">
-            {STEP_LINKS.map((d) => (
-              <div key={d.where} className="doc-link">
-                <Package size={16} />
-                <div>
-                  <strong>{d.label}</strong>
-                  <span>{d.where}</span>
-                  <small>{d.note}</small>
-                </div>
-              </div>
-            ))}
-          </div>
-        </div>
+      <section className="brief-section">
         <div className="brief-final-cta">
           <Clock size={18} />
           <div>
