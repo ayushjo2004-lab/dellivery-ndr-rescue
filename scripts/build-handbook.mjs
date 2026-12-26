@@ -96,28 +96,11 @@ const parts = [
   renderTour(),
   renderResults(report),
   mdPart({
-    id: 'part-checklist',
-    num: 'Part V',
-    badge: 'M1–M6 · G1–G2 · Bonus · 100 + 30 points',
-    title: 'Evaluation checklist',
-    sub: 'The evaluator’s map from every requirement in the brief to the code, endpoint, test or report that proves it — plus the hook contract, test map and smoke run.',
-    file: 'docs/evaluation-checklist.md',
-  }),
-  mdPart({
-    id: 'part-walkthrough',
-    num: 'Part VI',
-    badge: 'The three review-panel questions',
-    title: 'Walkthrough answers',
-    sub: 'Why a wrong reschedule is structurally prevented, what was deliberately left out of the five-day build, and exactly what week 1 measures.',
-    file: 'docs/walkthrough-notes.md',
-    dense: true,
-  }),
-  mdPart({
     id: 'part-deployment',
-    num: 'Part VII',
-    badge: 'Local · Vercel · Blob · Cron · Outage runbook',
+    num: 'Part V',
+    badge: 'Vercel · Blob · Cron · Outage runbook',
     title: 'Deployment & operations runbook',
-    sub: 'Running locally, the live Vercel deployment, durable storage, scheduling, seeding, verification and what to do when the TMS has an outage.',
+    sub: 'The live Vercel deployment, durable Blob storage, scheduling, seeding, verification and what to do when the TMS has an outage.',
     file: 'docs/deployment.md',
   }),
   renderAppendixApi(
@@ -135,7 +118,7 @@ const html = `<!doctype html>
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Dellivery NDR Rescue — Forward Deployed Engineer Handbook</title>
 <meta name="author" content="Ayush Joshi">
-<meta name="description" content="Dellivery NDR Rescue handbook: discovery, architecture, product tour, evaluation results, checklist, walkthrough answers and deployment runbook.">
+<meta name="description" content="Dellivery NDR Rescue handbook: discovery, architecture, product tour, evaluation results, deployment and operations runbook.">
 <meta name="dcterms.created" content="${PRINT_DATE}">
 <style>${PRINT_CSS}</style>
 </head>

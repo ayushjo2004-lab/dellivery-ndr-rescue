@@ -224,6 +224,11 @@ table.file-table code { font-size: 0.8em; }
 .toc-dots { flex: 1 1 18pt; border-bottom: 0.9pt dotted #b9b3a0; transform: translateY(-2.5pt); min-width: 14pt; }
 .toc-page { flex: 0 0 17pt; text-align: right; font-weight: 700; font-size: 9.2pt; color: var(--forest); font-variant-numeric: tabular-nums; }
 .toc-foot { display: grid; grid-template-columns: 1.25fr 1fr; gap: 9pt; margin-top: 16pt; }
+.toc-path { margin-top: 15pt; padding-top: 10pt; border-top: 0.7pt solid var(--line-soft); }
+.toc-path h2 { margin: 0 0 5pt; font-size: 12.5pt; letter-spacing: -0.015em; color: var(--forest); }
+.toc-path ol { margin: 0; padding-left: 14pt; columns: 2; column-gap: 22pt; font-size: 8.9pt; line-height: 1.45; }
+.toc-path li { margin: 0 0 4pt; break-inside: avoid; }
+.toc-path code { font-size: 8.1pt; }
 
 /* ---------------------------------------------------------------- callouts */
 .callout {
@@ -283,7 +288,7 @@ table.file-table code { font-size: 0.8em; }
 .compact .part-body code { font-size: 0.86em; padding: 0 1.4pt; }
 .keep { break-inside: avoid; page-break-inside: avoid; }
 
-/* Part VI — tighter setting so the rollout plan closes on its last page */
+/* Dense variant — compact tables and spacing for long reference sequences */
 .dense .part-body { font-size: 9.05pt; line-height: 1.38; }
 .dense .part-body p { margin-bottom: 4.6pt; }
 .dense .part-body h2 { font-size: 12.2pt; margin: 11pt 0 4pt; }

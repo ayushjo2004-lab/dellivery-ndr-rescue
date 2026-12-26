@@ -17,8 +17,8 @@ export function escapeHtml(s) {
 const XREF = [
   [/^(?:docs\/)?discovery\.md(#.*)?$/i, '#part-discovery'],
   [/^(?:docs\/)?architecture\.md(#.*)?$/i, '#part-architecture'],
-  [/^(?:docs\/)?evaluation-checklist\.md(#.*)?$/i, '#part-checklist'],
-  [/^(?:docs\/)?walkthrough-notes\.md(#.*)?$/i, '#part-walkthrough'],
+  [/(?:docs\/)?evaluation-checklist\.md(#.*)?$/i, 'https://github.com/ayushjo2004-lab/dellivery-ndr-rescue/blob/main/docs/evaluation-checklist.md'],
+  [/(?:docs\/)?walkthrough-notes\.md(#.*)?$/i, 'https://github.com/ayushjo2004-lab/dellivery-ndr-rescue/blob/main/docs/walkthrough-notes.md'],
   [/^(?:docs\/)?deployment\.md(#.*)?$/i, '#part-deployment'],
   [/^README\.md(#.*)?$/i, null],
 ];

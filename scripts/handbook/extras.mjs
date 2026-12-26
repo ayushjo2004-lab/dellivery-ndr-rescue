@@ -262,7 +262,7 @@ export function renderAppendixApi(apiHtml) {
 }
 
 const REPO_ITEMS = [
-  ['docs/', 'Discovery, architecture, checklist, walkthrough, deployment, handbook, screenshots'],
+  ['docs/', 'Discovery, architecture, deployment runbook, handbook, screenshots'],
   ['data/eval_report.json', 'Committed G1 harness report — 300 conversations, fault injection, cost'],
   ['pilot-pack/', 'Client brief, kick-off transcript, 2,000 NDR events, 300 gold chats'],
   ['scripts/', 'run-eval.ts, seed-demo.ts, live-smoke.ts and the handbook builders'],
@@ -289,20 +289,11 @@ export function renderAppendixRepo() {
 <section class="part" id="appendix-repo">
   <span class="pdf-marker">@@appendix-repo@@</span>
   <header class="part-head">
-    <div class="part-kicker"><span class="chip">Appendix B</span><span class="part-badge">Quick start · scripts · layout</span></div>
+    <div class="part-kicker"><span class="chip">Appendix B</span><span class="part-badge">Scripts · layout · evidence map</span></div>
     <h1 class="part-title">Repository &amp; commands</h1>
-    <p class="part-sub">Clone the public repository and run the whole stack locally. Requirements: Node.js 20+ (tested on Node 22/24) and npm.</p>
+    <p class="part-sub">The public repository’s scripts, layout and where each answer lives. Clone, setup and environment variables are documented in the README on GitHub.</p>
   </header>
   <div class="part-body">
-    <h2>Local quick start</h2>
-    <pre class="code"><code>git clone ${GITHUB_URL}.git
-cd dellivery-ndr-rescue
-npm install
-cp .env.example .env.local        # Windows: copy .env.example .env.local
-# fill TMS_API_KEY and APP_SECRET (see Part VII, §2), then:
-npm run dev                       # http://localhost:3000 | /demo | /?tab=eval | /?tab=brief</code></pre>
-    <p>Minimum <code>.env.local</code>: <code>TMS_BASE_URL</code> (sandbox default), <code>TMS_API_KEY</code> (server key for demo start, feed import and cron), <code>APP_SECRET</code> (32+ random bytes for AES-256-GCM key encryption) and <code>EVAL_HOOKS_ENABLED=true</code>. Optional: <code>GROQ_API_KEY</code> (sanitised NLU fallback), <code>BLOB_READ_WRITE_TOKEN</code> (Vercel Blob durable store, used in production) or <code>UPSTASH_REDIS_REST_URL</code>/<code>UPSTASH_REDIS_REST_TOKEN</code> (Upstash alternative), <code>CRON_SECRET</code>, <code>OPS_PASSCODE</code>, <code>VOICE_PROVIDER_URL</code>, <code>MESSAGING_COST_PER_MESSAGE_INR</code>, <code>REMINDER_DELAY_MINUTES</code>, <code>HANDOFF_DELAY_MINUTES</code>.</p>
-
     <h2>npm scripts</h2>
     <table>
       <thead><tr><th style="width:30%">Command</th><th>What it does</th></tr></thead>
@@ -329,11 +320,10 @@ npm run dev                       # http://localhost:3000 | /demo | /?tab=eval |
     <table>
       <thead><tr><th style="width:29%">Path</th><th>What it answers</th></tr></thead>
       <tbody>
+        <tr><td><code>README.md</code></td><td>Quick start, environment variables, feature map, API reference and evaluation results — on GitHub</td></tr>
         <tr><td><code>docs/discovery.md</code></td><td>M1 — problem, users, desk rules R1–R12, scope, risks and open questions</td></tr>
         <tr><td><code>docs/architecture.md</code></td><td>System context, engine flow, TMS write-back state machine, privacy and trade-offs</td></tr>
-        <tr><td><code>docs/evaluation-checklist.md</code></td><td>Requirement-by-requirement traceability, hook contract, test map and smoke log</td></tr>
-        <tr><td><code>docs/walkthrough-notes.md</code></td><td>The three review-panel questions: trust, deliberate trade-offs and week-1 rollout</td></tr>
-        <tr><td><code>docs/deployment.md</code></td><td>Local setup, Vercel, Blob/Upstash storage, cron, seeding, verification and the TMS-outage runbook</td></tr>
+        <tr><td><code>docs/deployment.md</code></td><td>Vercel deployment, Blob/Upstash storage, cron, seeding, verification and the TMS-outage runbook</td></tr>
         <tr><td><code>docs/handbook.html</code> · PDF</td><td>This document’s source and print output — rebuilt with the two handbook scripts above</td></tr>
         <tr><td><code>data/eval_report.json</code></td><td>G1 harness output: 300/300 outcomes, 56 lost responses verified, safety zeros, cost</td></tr>
         <tr><td><code>pilot-pack/</code></td><td><code>client_brief.md</code>, <code>kickoff_transcript.md</code>, <code>ndr_events.jsonl</code>, <code>sample_conversations.jsonl</code></td></tr>
@@ -381,7 +371,7 @@ export function renderAppendixVerify(status) {
       <li><strong>GitHub → Vercel auto-deploy.</strong> ${status.git}</li>
       <li><strong>Channel scope.</strong> The customer channel ships as a responsive WhatsApp-style web demo plus the eval hooks and an optional TMS webhook. A production WhatsApp Business (BSP) adapter is integration work outside the five-day scope; the message boundary is a single <code>handleCustomerMessage(id, text)</code> call and a persisted message list, so the adapter is thin. The voice-callback queue is complete (queue, masked data, ops controls, optional <code>VOICE_PROVIDER_URL</code> dry-run webhook); actual PSTN calling needs a telephony provider and DLT/consent review.</li>
       <li><strong>LLM fallback is optional and classification-only.</strong> The deterministic engine passes 300/300 without any LLM. When <code>GROQ_API_KEY</code> is configured, the LLM is called only for messages the deterministic NLU marks <code>unknown</code>; the prompt contains language, stage, reason and <code>redactForLLM(text)</code> — never names, phone numbers, addresses, pincodes, AWBs or keys. Output is validated JSON from an allow-list. It never authors a customer-facing reply and never calls the TMS.</li>
-      <li><strong>Harness scope.</strong> The 300 gold conversations are scripted; they cover nine outcome categories and four languages but not every open-ended phrasing. That is why the week-1 rollout plan (Part VI §3) includes a daily manual audit of at least 50 live chats and kill switches for duplicate reschedules, post-STOP messages, unsafe promises or PII leakage.</li>
+      <li><strong>Harness scope.</strong> The 300 gold conversations are scripted; they cover nine outcome categories and four languages but not every open-ended phrasing. A live rollout should therefore include a daily manual audit of at least 50 live chats and kill switches for duplicate reschedules, post-STOP messages, unsafe promises or PII leakage.</li>
       <li><strong>Single-key conversation store.</strong> All records live under one KV key (<code>ndr:conversations:v1</code>) with read-modify-write, which is simple, portable across the memory, file, Upstash and Vercel Blob drivers and sufficient at pilot volume. Scaling to tens of thousands of concurrent conversations needs per-conversation records and indexes.</li>
       <li><strong>Auth is pilot-grade.</strong> The ops desk is open by default so evaluators can click straight in; set <code>OPS_PASSCODE</code> and <code>CRON_SECRET</code> for any non-evaluator deployment. Real SSO/RBAC/audit export is a day of work before a production rollout.</li>
     </ol>
@@ -407,7 +397,7 @@ export function renderBackCover() {
     <div class="back-card"><div class="k">Live application</div><div class="v"><a href="${LIVE_URL}">${LIVE_URL.replace('https://', '')}</a><br><span style="font-size:8pt;color:#b9cdbd">Ops cockpit / · Customer demo /demo · Evaluation /?tab=eval</span></div></div>
     <div class="back-card"><div class="k">Source repository</div><div class="v"><a href="${GITHUB_URL}">${GITHUB_URL.replace('https://', '')}</a><br><span style="font-size:8pt;color:#b9cdbd">Public · branch main · commits attributed to Ayush Joshi</span></div></div>
     <div class="back-card"><div class="k">Evaluation hooks</div><div class="v">POST <code style="background:rgba(255,255,255,0.1);border-color:rgba(255,255,255,0.15);color:#eaf2e2">/api/eval/conversations</code><br>→ <code style="background:rgba(255,255,255,0.1);border-color:rgba(255,255,255,0.15);color:#eaf2e2">/messages</code> · <code style="background:rgba(255,255,255,0.1);border-color:rgba(255,255,255,0.15);color:#eaf2e2">/reminder</code> · <code style="background:rgba(255,255,255,0.1);border-color:rgba(255,255,255,0.15);color:#eaf2e2">/api/eval/tick</code></div></div>
-    <div class="back-card"><div class="k">In this repository</div><div class="v"><code style="background:rgba(255,255,255,0.1);border-color:rgba(255,255,255,0.15);color:#eaf2e2">docs/discovery.md</code> · <code style="background:rgba(255,255,255,0.1);border-color:rgba(255,255,255,0.15);color:#eaf2e2">docs/architecture.md</code> · <code style="background:rgba(255,255,255,0.1);border-color:rgba(255,255,255,0.15);color:#eaf2e2">docs/evaluation-checklist.md</code> · <code style="background:rgba(255,255,255,0.1);border-color:rgba(255,255,255,0.15);color:#eaf2e2">docs/walkthrough-notes.md</code> · <code style="background:rgba(255,255,255,0.1);border-color:rgba(255,255,255,0.15);color:#eaf2e2">docs/deployment.md</code></div></div>
+    <div class="back-card"><div class="k">In this repository</div><div class="v"><code style="background:rgba(255,255,255,0.1);border-color:rgba(255,255,255,0.15);color:#eaf2e2">docs/discovery.md</code> · <code style="background:rgba(255,255,255,0.1);border-color:rgba(255,255,255,0.15);color:#eaf2e2">docs/architecture.md</code> · <code style="background:rgba(255,255,255,0.1);border-color:rgba(255,255,255,0.15);color:#eaf2e2">docs/deployment.md</code></div></div>
   </div>
   <p class="blockquote-inline">“Reach every NDR customer within 30 minutes, on chat, in their language — fix what can be fixed, write it to the TMS, and let the desk see everything.”<span>The brief, answered</span></p>
   <div class="back-spacer"></div>

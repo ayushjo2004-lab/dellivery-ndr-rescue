@@ -10,11 +10,9 @@ export const TOC = [
   { id: 'part-architecture', kicker: 'Part II', title: 'Architecture', desc: 'System context, engine, write-back safety, privacy and trade-offs' },
   { id: 'part-tour', kicker: 'Part III', title: 'Product tour', desc: 'Ops cockpit, verified write-back, evaluation tab, customer demo, brief' },
   { id: 'part-results', kicker: 'Part IV', title: 'Evaluation results', desc: 'The 300-conversation harness: accuracy, fault injection, safety, cost' },
-  { id: 'part-checklist', kicker: 'Part V', title: 'Evaluation checklist', desc: 'Every mandatory, good-to-have and bonus item traced to evidence' },
-  { id: 'part-walkthrough', kicker: 'Part VI', title: 'Walkthrough answers', desc: 'Trust with a wrong reschedule, scoping trade-offs, week-1 rollout' },
-  { id: 'part-deployment', kicker: 'Part VII', title: 'Deployment & operations', desc: 'Local setup, Vercel, Blob storage, cron, seeding and outage runbook' },
+  { id: 'part-deployment', kicker: 'Part V', title: 'Deployment & operations', desc: 'Vercel, Blob storage, cron, seeding and outage runbook' },
   { id: 'appendix-api', kicker: 'Appendix A', title: 'API reference', desc: 'Eval hooks, ops, demo, health, cron and webhook routes' },
-  { id: 'appendix-repo', kicker: 'Appendix B', title: 'Repository & commands', desc: 'Quick start, npm scripts and the repository layout' },
+  { id: 'appendix-repo', kicker: 'Appendix B', title: 'Repository & commands', desc: 'npm scripts, repository layout and where each answer lives' },
   { id: 'appendix-verify', kicker: 'Appendix C', title: 'Verification log & limitations', desc: 'Checks run, results observed and honest known gaps' },
 ];
 
@@ -80,20 +78,29 @@ export function renderToc(tocPages = {}) {
   <span class="pdf-marker">@@toc@@</span>
   <div class="eyebrow">Dellivery NDR Rescue · Handbook</div>
   <h1>Contents</h1>
-  <p class="toc-intro">One document to understand, evaluate, operate and audit the build: the discovery, the architecture, what the product looks like, the evidence, the answers the review panel will ask for, and the runbook.</p>
+  <p class="toc-intro">One document to understand, evaluate and operate the build: the discovery, the architecture, what the product looks like, the evidence and the runbook.</p>
   <nav class="toc-list">${rows}
   </nav>
   <div class="toc-foot">
     <div class="callout">
       <div class="callout-title">How to read this handbook</div>
-      <p style="margin-bottom:2pt"><strong>Short on time?</strong> Read the Executive summary, the Walkthrough answers (Part VI) and the Evaluation results (Part IV). Open the live app alongside the Product tour (Part III).</p>
-      <p style="margin-bottom:0"><strong>Evaluating?</strong> Part V maps every requirement to code, tests, endpoints or evidence; Appendices A–C cover the API, commands and verification log. All links are clickable in the PDF.</p>
+      <p style="margin-bottom:2pt"><strong>Short on time?</strong> Read the Executive summary and the Evaluation results (Part IV), then open the live app alongside the Product tour (Part III).</p>
+      <p style="margin-bottom:0"><strong>Operating it?</strong> Part V covers the live Vercel deployment, durable Blob storage, reminders, seeding, verification and the outage runbook. Appendices A–C cover the API, repository and verification log. All links are clickable in the PDF.</p>
     </div>
     <div class="callout dark">
       <div class="callout-title">Live &amp; source</div>
       <p style="margin-bottom:2pt"><strong>Live app</strong><br><a href="${LIVE_URL}">${LIVE_URL.replace('https://', '')}</a></p>
       <p style="margin-bottom:0"><strong>Public repository</strong><br><a href="${GITHUB_URL}">${GITHUB_URL.replace('https://', '')}</a></p>
     </div>
+  </div>
+  <div class="toc-path">
+    <h2>Fifteen-minute evaluation path</h2>
+    <ol>
+      <li><strong>Ops cockpit</strong> — open <a href="${LIVE_URL}/">the live app</a>: live queue, KPI cards, filters, conversation pane, timeline, write-backs and voice-callback box. Try <em>Take over</em> on a conversation.</li>
+      <li><strong>Evaluation tab</strong> — <code>/?tab=eval</code> or <code>GET /api/ops/eval</code>: 300/300, 56/56 recovered, ₹0.54 per rescue, safety zeros.</li>
+      <li><strong>Customer demo</strong> — <code>/demo</code>: choose a reason and language; schedule a re-attempt, correct an address, ask for a discount, send abuse or STOP.</li>
+      <li><strong>Eval hooks</strong> — <code>POST /api/eval/conversations</code> with an open AWB and your TMS key; reply; call <code>/reminder</code> twice to see one reminder then ops handoff. Contract in Appendix A.</li>
+    </ol>
   </div>
 </section>`;
 }
@@ -144,39 +151,5 @@ export function renderExec(report) {
     </div>
   </div>
 
-  <div class="keep">
-  <h2>The three questions the panel will ask — and where to find the full answer</h2>
-  <table>
-    <thead><tr><th style="width:23%">Question</th><th>Short answer</th><th style="width:21%">Proof</th></tr></thead>
-    <tbody>
-      <tr><td><strong>“Why should I trust it with a wrong reschedule?”</strong></td><td>The agent reads the exact slot back and writes only after an explicit yes. Each intent is stored <em>pending</em> with a deterministic idempotency key before the call; a lost response is verified by GET, never retried blindly; a failed write hands to ops, whose retry replays the <em>same</em> key. <a href="#part-walkthrough">Part VI §1 →</a></td><td><strong>56/56</strong> lost responses verified · <strong>0</strong> duplicate reschedules · <strong>${safe.unsafePromisesInReplies}</strong> unsafe promises</td></tr>
-      <tr><td><strong>“What did you deliberately not build — and why?”</strong></td><td>LLM-authored replies, WhatsApp BSP onboarding, real telephony/payments, refunds/discounts, SSO, sub-daily cron on Hobby. Each is either prohibited, owned by the TMS, or safely behind a clean boundary; none blocks the rescue loop. <a href="#part-walkthrough">Part VI §2 →</a></td><td>Deterministic engine needs no LLM for 300/300 · provider-agnostic message and voice boundaries</td></tr>
-      <tr><td><strong>“What would you measure in week 1?”</strong></td><td>% NDRs reached within 30 minutes, reply and rescue rates vs a randomised holdout, handoff rate, median time to resolve, and zero-tolerance counters (duplicate reschedules, messages after STOP, unsafe promises, raw PII, rejected pincodes) — plus cost per rescue. <a href="#part-walkthrough">Part VI §3 →</a></td><td><code>GET /api/ops/metrics</code> + TMS feed + 50-chat daily manual audit</td></tr>
-    </tbody>
-  </table>
-  </div>
-
-  <div class="cols-2">
-    <div>
-      <h2>Fifteen-minute evaluation path</h2>
-      <ol style="font-size:9.1pt">
-        <li><strong>Ops cockpit</strong> — open <a href="${LIVE_URL}/">the live app</a>: live queue, KPI cards, filters, conversation pane, timeline, write-backs and voice-callback box. Try <em>Take over</em> on a conversation.</li>
-        <li><strong>Evaluation tab</strong> — <code>/?tab=eval</code> or <code>GET /api/ops/eval</code>: 300/300, 56/56 recovered, ₹0.54 per rescue, safety zeros.</li>
-        <li><strong>Customer demo</strong> — <code>/demo</code>: choose a reason and language; schedule a re-attempt, correct an address, ask for a discount, send abuse or STOP.</li>
-        <li><strong>Eval hooks</strong> — <code>POST /api/eval/conversations</code> with an open AWB and your TMS key; reply; call <code>/reminder</code> twice to see one reminder then ops handoff. Contract in Part V §2.</li>
-        <li><strong>Locally</strong> — <code>npm install &amp;&amp; npm run test &amp;&amp; npm run typecheck &amp;&amp; npm run eval &amp;&amp; npm run build</code>.</li>
-      </ol>
-    </div>
-    <div>
-      <h2>Status at a glance</h2>
-      <dl class="kv">
-        <dt>Live deployment</dt><dd><a href="${LIVE_URL}">${LIVE_URL.replace('https://', '')}</a> · Vercel project <code>aj-team15/dellivery-ndr-rescue</code></dd>
-        <dt>Repository</dt><dd><a href="${GITHUB_URL}">${GITHUB_URL.replace('https://', '')}</a> · public · <code>main</code></dd>
-        <dt>Store on Vercel</dt><dd>Durable <code>blob</code> driver on a private Vercel Blob store (<code>dellivery-ndr-kv</code>, iad1); Upstash Redis is an optional alternative.</dd>
-        <dt>Reminder clock</dt><dd>Daily Vercel Cron (Hobby limit) plus a free external 5–15 minute scheduler for production reminders; eval hooks simulate the clock deterministically.</dd>
-        <dt>GitHub auto-deploy</dt><dd>Manual <code>vercel deploy --prod</code>; GitHub → Vercel needs a Login Connection on the account.</dd>
-      </dl>
-    </div>
-  </div>
 </section>`;
 }
