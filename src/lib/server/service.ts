@@ -9,6 +9,14 @@ import { getConversationStore, type ConversationStore } from '../store/conversat
 import { TmsClient, type TmsNdrRecord } from '../tms/client';
 import { isTmsError } from '../tms/errors';
 import { idempotencyKeys } from '../tms/idempotency';
+import {
+  ensureVoiceCallback,
+  isCallbackStatus,
+  listVoiceCallbacks,
+  queueVoiceCallbackManually,
+  updateVoiceCallback,
+  type VoiceCallbackTask,
+} from './voice-queue';
 import type {
   ChatMessage,
   Conversation,
@@ -121,6 +129,23 @@ export function engineForConversation(conv: Conversation): ConversationEngine {
   });
 }
 
+/**
+ * Bonus (voice-call extension): whenever a conversation lands in the ops handoff
+ * stage, queue a PII-minimised callback task. Evaluation traffic is skipped
+ * inside the queue, and a failed queue write must never break the handoff itself.
+ */
+async function queueCallbackOnHandoff(conv: Conversation): Promise<void> {
+  if (conv.stage !== 'handoff') return;
+  try {
+    await ensureVoiceCallback(conv, 'auto_handoff');
+  } catch (err) {
+    logger.warn('service.voice_queue_failed', {
+      conversationId: conv.id,
+      error: err instanceof Error ? err.message : 'unknown',
+    });
+  }
+}
+
 export function decryptConversationKey(conv: Conversation): string {
   return decryptSecret(conv.tmsKeyEnc);
 }
@@ -143,20 +168,102 @@ export async function handleCustomerMessage(id: string, text: string): Promise<S
   const conv = await getConversationOrThrow(id);
   const engine = engineForConversation(conv);
   const res = await engine.handleCustomerMessage(conv, clean);
+  await queueCallbackOnHandoff(res.conversation);
   return { conversation: res.conversation, replies: res.replies };
 }
 
-/** Advance the reminder clock for a conversation (eval + cron). */
+/**
+ * Advance the reminder clock for a conversation (eval + cron).
+ * With no explicit `now`/`advanceSeconds`, the virtual clock jumps to the next
+ * armed reminder/handoff deadline (or stays at "now" when nothing is armed), so
+ * repeated default eval calls reliably produce reminder → handoff.
+ */
 export async function tickConversation(
   id: string,
   opts: { advanceSeconds?: number; now?: Date } = {},
 ): Promise<{ conversation: Conversation; reminderSent: boolean; handoff: boolean; messages: ChatMessage[] }> {
   const conv = await getConversationOrThrow(id);
   const engine = engineForConversation(conv);
-  const target =
-    opts.now || new Date(Date.now() + Math.max(0, opts.advanceSeconds ?? 0) * 1000);
-  const res = await engine.tick(conv, target);
+  const realNowMs = Date.now();
+  let targetMs = realNowMs;
+  if (opts.now) {
+    targetMs = opts.now.getTime();
+  } else if (opts.advanceSeconds !== undefined) {
+    targetMs = realNowMs + Math.max(0, opts.advanceSeconds) * 1000;
+  } else {
+    const armed: number[] = [];
+    if (conv.reminderCount === 0 && conv.reminderDueAt) armed.push(new Date(conv.reminderDueAt).getTime());
+    if (conv.reminderCount >= 1 && conv.handoffDueAt) armed.push(new Date(conv.handoffDueAt).getTime());
+    const next = armed.filter((t) => Number.isFinite(t)).sort((a, b) => a - b)[0];
+    if (next !== undefined) targetMs = Math.max(realNowMs, next);
+  }
+  const res = await engine.tick(conv, new Date(targetMs));
+  if (res.handoff) await queueCallbackOnHandoff(res.conversation);
   return { conversation: res.conversation, reminderSent: res.reminderSent, handoff: res.handoff, messages: res.messages };
+}
+
+/**
+ * Eval-only virtual clock across every open evaluation conversation.
+ * Default: jump each conversation to its next armed deadline (call 1 → one
+ * reminder each, call 2 → ops handoff each). Explicit advance_seconds moves the
+ * clock forward from real "now" for every conversation.
+ */
+export async function tickEvalConversations(opts: { advanceSeconds?: number } = {}): Promise<{
+  scanned: number;
+  remindersSent: number;
+  handoffs: number;
+  conversations: Array<{
+    conversationId: string;
+    reminderSent: boolean;
+    handoff: boolean;
+    stage: Conversation['stage'];
+    outcome: Outcome | null;
+  }>;
+}> {
+  const convs = await store().list();
+  const realNowMs = Date.now();
+  let scanned = 0;
+  let remindersSent = 0;
+  let handoffs = 0;
+  const conversations: Array<{
+    conversationId: string;
+    reminderSent: boolean;
+    handoff: boolean;
+    stage: Conversation['stage'];
+    outcome: Outcome | null;
+  }> = [];
+  for (const conv of convs) {
+    if (conv.origin !== 'eval' || conv.closed || conv.optedOut || conv.humanTakeover || conv.outcome) continue;
+    scanned += 1;
+    let targetMs = realNowMs;
+    if (opts.advanceSeconds !== undefined) {
+      targetMs = realNowMs + Math.max(0, opts.advanceSeconds) * 1000;
+    } else {
+      const armed: number[] = [];
+      if (conv.reminderCount === 0 && conv.reminderDueAt) armed.push(new Date(conv.reminderDueAt).getTime());
+      if (conv.reminderCount >= 1 && conv.handoffDueAt) armed.push(new Date(conv.handoffDueAt).getTime());
+      const next = armed.filter((t) => Number.isFinite(t)).sort((a, b) => a - b)[0];
+      if (next !== undefined) targetMs = Math.max(realNowMs, next);
+    }
+    try {
+      const engine = engineForConversation(conv);
+      const res = await engine.tick(conv, new Date(targetMs));
+      if (res.reminderSent) remindersSent += 1;
+      if (res.handoff) handoffs += 1;
+      if (res.reminderSent || res.handoff) {
+        conversations.push({
+          conversationId: conv.id,
+          reminderSent: res.reminderSent,
+          handoff: res.handoff,
+          stage: res.conversation.stage,
+          outcome: res.conversation.outcome,
+        });
+      }
+    } catch (err) {
+      logger.warn('service.eval_tick_failed', { conversationId: conv.id, error: err instanceof Error ? err.message : 'unknown' });
+    }
+  }
+  return { scanned, remindersSent, handoffs, conversations };
 }
 
 /** Cron: process every conversation whose reminder or handoff is due. */
@@ -182,7 +289,10 @@ export async function tickDueConversations(now = new Date()): Promise<{
       const engine = engineForConversation(conv);
       const res = await engine.tick(conv, now);
       if (res.reminderSent) remindersSent += 1;
-      if (res.handoff) handoffs += 1;
+      if (res.handoff) {
+        handoffs += 1;
+        await queueCallbackOnHandoff(res.conversation);
+      }
       if (res.reminderSent || res.handoff) conversationIds.push(conv.id);
     } catch (err) {
       logger.warn('service.tick_failed', { conversationId: conv.id, error: err instanceof Error ? err.message : 'unknown' });
@@ -234,6 +344,13 @@ export async function sendHumanMessage(id: string, text: string): Promise<Conver
   if (!clean) throw new ServiceError(400, 'EMPTY_MESSAGE', 'Message text is required.');
   if (clean.length > 2000) throw new ServiceError(400, 'MESSAGE_TOO_LONG', 'Message is too long.');
   const conv = await getConversationOrThrow(id);
+  if (conv.optedOut) {
+    throw new ServiceError(
+      409,
+      'CUSTOMER_OPTED_OUT',
+      'Customer sent STOP. All automated and manual messaging is disabled for this shipment.',
+    );
+  }
   const at = new Date().toISOString();
   if (!conv.humanTakeover) {
     conv.humanTakeover = true;
@@ -394,6 +511,42 @@ export async function getOpsConversation(id: string): Promise<ReturnType<typeof 
   return toClientConversation(conv);
 }
 
+/** Bonus: ops action — queue (or re-queue) a callback task for this conversation. */
+export async function queueCallbackForConversation(id: string): Promise<VoiceCallbackTask> {
+  const conv = await getConversationOrThrow(id);
+  if (conv.optedOut) {
+    throw new ServiceError(409, 'CUSTOMER_OPTED_OUT', 'Customer sent STOP. No callback can be queued.');
+  }
+  return queueVoiceCallbackManually(conv);
+}
+
+/** Bonus: list callback tasks, optionally for one conversation. */
+export async function getVoiceCallbacks(conversationId?: string): Promise<{
+  tasks: VoiceCallbackTask[];
+  counts: Record<'queued' | 'called' | 'skipped' | 'total', number>;
+}> {
+  const data = await listVoiceCallbacks();
+  if (conversationId) {
+    const tasks = data.tasks.filter((t) => t.conversationId === conversationId);
+    return { tasks, counts: { queued: tasks.filter((t) => t.status === 'queued').length, called: tasks.filter((t) => t.status === 'called').length, skipped: tasks.filter((t) => t.status === 'skipped').length, total: tasks.length } };
+  }
+  return data;
+}
+
+/** Bonus: ops action — mark a callback task called / skipped / re-queued. */
+export async function setVoiceCallbackStatus(
+  taskId: string,
+  status: unknown,
+  note?: unknown,
+): Promise<VoiceCallbackTask> {
+  if (!isCallbackStatus(status)) {
+    throw new ServiceError(400, 'INVALID_STATUS', 'status must be one of queued, called, skipped.');
+  }
+  const task = await updateVoiceCallback(taskId, status, typeof note === 'string' ? note : undefined);
+  if (!task) throw new ServiceError(404, 'CALLBACK_NOT_FOUND', 'Callback task not found.');
+  return task;
+}
+
 export async function clearAllConversations(): Promise<void> {
   await store().clear();
 }
@@ -468,11 +621,15 @@ export async function startDemoConversation(input: {
   const client = makeTmsClient(apiKey);
   let ndr: NdrLike | null = null;
   try {
-    const res = await client.createSandboxNdr({
-      reason_code: reason,
-      language: DEMO_NDR_LANGUAGE[language],
-      customer_name: DEMO_NAMES[language],
-    });
+    // Minting is a convenience: cap retries so the demo falls back to the open NDR feed quickly.
+    const res = await client.createSandboxNdr(
+      {
+        reason_code: reason,
+        language: DEMO_NDR_LANGUAGE[language],
+        customer_name: DEMO_NAMES[language],
+      },
+      { maxAttempts: 3 },
+    );
     if (res.data && res.data.awb && res.data.customer) ndr = res.data as unknown as NdrLike;
   } catch (err) {
     logger.warn('demo.sandbox_ndr_failed', { error: err instanceof Error ? err.message : 'unknown' });

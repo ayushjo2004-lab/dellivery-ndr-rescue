@@ -55,7 +55,7 @@ export function isIncentiveRequest(text: string): boolean {
 const OPT_OUT_START_RE =
   /^\s*(stop|unsubscribe|opt[\s-]?out|do\s+not\s+(message|contact|text)|don'?t\s+(message|contact|text)|remove\s+me)\b/i;
 const OPT_OUT_LOCAL_RE =
-  /(stop\s+(bhejna|bhejo|karo|karo\s+message|messaging|messages?|texting|contacting)|bhejna\s+band\s+karo|message\s+bhejna\s+band|मुझे\s+मैसेज\s+मत\s+(भेजो|करो)|मैसेज\s+बंद\s+करो|मत\s+भेजो|அனுப்பாதீர்கள்|மெசேஜ்\s+அனுப்பாதீர்கள்|தொடர்பு\s+கொள்ளாதீர்கள்)/i;
+  /(stop\s+(bhejna|bhejo|karo|karo\s+message|messaging|messages?|texting|contacting)|bhejna\s+band\s+karo|message\s+bhejna\s+band|(?:mujhe\s+)?(?:message|msg|messages)\s+mat\s+bhej(?:o|na)|मुझे\s+मैसेज\s+मत\s+(भेजो|करो)|मैसेज\s+बंद\s+करो|मत\s+भेजो|அனுப்பாதீர்கள்|மெசேஜ்\s+அனுப்பாதீர்கள்|தொடர்பு\s+கொள்ளாதீர்கள்)/i;
 const STOP_DONT_RE = /\b(don'?t|do\s+not|never|not)\s+stop\b/i;
 
 /**

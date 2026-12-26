@@ -27,9 +27,14 @@ export function extractPincode(text: string): PincodeHit | null {
     return { raw: labeled[1], index: labeled.index + labeled[0].lastIndexOf(labeled[1]), labeled: true };
   }
   // Trailing standalone number, optionally followed by "hai / hain / is / ஆம்".
+  // Numbers that clearly belong to an order/ticket/phone reference are not pincodes.
   const tail = /(?:^|[\s,;])(\d{4,8})(?!\d)\s*(?:hai|hain|है|हैं|ஆம்|ஆமாம்|is|it\s+is)?\s*[.!।]*\s*$/i.exec(t);
   if (tail) {
     const idx = tail.index + tail[0].indexOf(tail[1]);
+    const prefix = t.slice(0, idx);
+    if (/\b(?:order|awb|ticket|ref(?:erence)?|complaint|tracking|invoice|otp|call|phone|mobile|contact|sms)\b[\s:#\-]*$/i.test(prefix)) {
+      return null;
+    }
     return { raw: tail[1], index: idx, labeled: false };
   }
   return null;

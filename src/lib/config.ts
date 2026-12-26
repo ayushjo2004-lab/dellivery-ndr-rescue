@@ -18,6 +18,8 @@ export const config = {
   reminderDelayMinutes: Number(process.env.REMINDER_DELAY_MINUTES || 30),
   handoffDelayMinutes: Number(process.env.HANDOFF_DELAY_MINUTES || 30),
   opsPasscode: process.env.OPS_PASSCODE || '',
+  // Optional dry-run voice callback webhook (bonus). Leave blank to use the in-console queue only.
+  voiceProviderUrl: process.env.VOICE_PROVIDER_URL || '',
   appUrl: process.env.NEXT_PUBLIC_APP_URL || 'http://localhost:3000',
   tmsTimeoutMs: Number(process.env.TMS_TIMEOUT_MS || 7000),
   tmsMaxAttempts: Number(process.env.TMS_MAX_ATTEMPTS || 8),

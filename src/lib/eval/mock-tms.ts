@@ -163,6 +163,7 @@ export class MemoryTms implements TmsPort {
     if (!ship) throw new TmsError(`Shipment ${awb} not found`, { status: 404, code: 'NOT_FOUND' });
 
     const { event, detail } = apply(ship);
+    if (!ship.timeline) ship.timeline = [];
     ship.timeline.push({ at: this.now().toISOString(), event, detail });
     this.stats.writesApplied += 1;
     const response = clone(ship);

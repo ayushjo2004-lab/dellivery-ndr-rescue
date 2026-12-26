@@ -188,7 +188,7 @@ export function buildConversationFromNdr(p: BuildConversationParams): Conversati
     ndrId: ndr.ndr_id,
     brand: ndr.brand || 'Dellivery',
     reasonCode,
-    courierRemark: ndr.courier_remark || '',
+    courierRemark: remark,
     language,
     customerName,
     phoneMasked: maskPhone(ndr.customer?.phone),

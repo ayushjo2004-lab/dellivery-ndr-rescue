@@ -344,15 +344,15 @@ export class TmsClient {
   }
 
   /** Sandbox helper: mint a fresh NDR for a customer demo. */
-  async createSandboxNdr(payload: {
-    reason_code: string;
-    language?: string;
-    customer_name?: string;
-  }): Promise<TmsWriteResult<TmsNdrRecord>> {
+  async createSandboxNdr(
+    payload: { reason_code: string; language?: string; customer_name?: string },
+    opts: { maxAttempts?: number } = {},
+  ): Promise<TmsWriteResult<TmsNdrRecord>> {
     const nonce = `${Date.now()}:${Math.random()}`;
     return this.request<TmsNdrRecord>('POST', '/v1/sandbox/ndr', {
       body: payload,
       idempotencyKey: `sandbox:ndr:${sha256Hex(nonce).slice(0, 20)}`,
+      maxAttempts: opts.maxAttempts,
     });
   }
 }
