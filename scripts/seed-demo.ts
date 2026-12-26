@@ -161,9 +161,9 @@ const SCENARIOS: Scenario[] = [
       if (!health.data.eval_hooks_enabled) {
         return { conv, note: 'eval hooks disabled; left open for manual reminder test' };
       }
-      const first = await api<{ reminderSent?: boolean }>('POST', `/api/eval/conversations/${encodeURIComponent(conv.id)}/reminder`, {});
+      const first = await api<{ reminder_sent?: boolean }>('POST', `/api/eval/conversations/${encodeURIComponent(conv.id)}/reminder`, {});
       if (!first.ok) return { conv, note: `reminder hook failed: ${errorSummary(first)}` };
-      const second = await api<{ handoff?: boolean; conversation?: { outcome?: string | null; stage?: string } }>(
+      const second = await api<{ handed_to_ops?: boolean; conversation?: { outcome?: string | null; stage?: string } }>(
         'POST',
         `/api/eval/conversations/${encodeURIComponent(conv.id)}/reminder`,
         {},
@@ -171,7 +171,7 @@ const SCENARIOS: Scenario[] = [
       if (!second.ok) return { conv, note: `handoff hook failed: ${errorSummary(second)}` };
       return {
         conv: { ...conv, outcome: second.data.conversation?.outcome ?? 'no_reply', stage: second.data.conversation?.stage ?? 'handoff' },
-        note: `reminderSent=${Boolean(first.data.reminderSent)} handoff=${Boolean(second.data.handoff)}`,
+        note: `reminder_sent=${Boolean(first.data.reminder_sent)} handed_to_ops=${Boolean(second.data.handed_to_ops)}`,
       };
     },
   },
