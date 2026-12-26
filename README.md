@@ -17,6 +17,7 @@ Built for the Dellivery 5-day FDE placement brief (India AI Open, Round 2).
 | **Customer demo** | https://dellivery-ndr-rescue-six-zeta.vercel.app/demo |
 | **Evaluation tab** | https://dellivery-ndr-rescue-six-zeta.vercel.app/?tab=eval |
 | **Pilot brief tab** | https://dellivery-ndr-rescue-six-zeta.vercel.app/?tab=brief |
+| **Parallax hero demo** | https://dellivery-ndr-rescue-six-zeta.vercel.app/parallax |
 | **Handbook (PDF)** | [`docs/Dellivery-NDR-Rescue-Handbook.pdf`](docs/Dellivery-NDR-Rescue-Handbook.pdf) |
 | **Discovery doc** | [`docs/discovery.md`](docs/discovery.md) |
 | **Architecture** | [`docs/architecture.md`](docs/architecture.md) |

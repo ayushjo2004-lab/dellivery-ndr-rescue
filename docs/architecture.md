@@ -43,7 +43,7 @@ flowchart LR
 
 | Layer | Key files | Responsibility |
 |---|---|---|
-| UI | `src/app/page.tsx`, `src/app/demo/page.tsx`, `src/components/**` | Ops cockpit (live desk, eval, brief tabs), WhatsApp-style demo |
+| UI | `src/app/(ops)/page.tsx`, `src/app/(ops)/demo/page.tsx`, `src/app/(parallax)/parallax/page.tsx`, `src/components/**` | Ops cockpit (live desk, eval, brief tabs), WhatsApp-style demo, Aceternity parallax hero demo (`/parallax`) |
 | API | `src/app/api/**/route.ts` (22 routes) | Thin HTTP layer: validation, auth gates, JSON envelopes, `dynamic = 'force-dynamic'`; long-running and TMS-touching routes set `maxDuration = 60` |
 | Service | `src/lib/server/service.ts`, `eval-tick.ts`, `http.ts` | Orchestration: create from AWB, handle message, tick, takeover, retry, list/filter, import, voice queue |
 | Agent | `src/lib/agent/{engine,nlu,address,schedule,language,copy,llm}.ts` | Deterministic dialogue state machine, parsers, templates, optional LLM classification |
