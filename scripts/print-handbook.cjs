@@ -19,7 +19,7 @@ const { pathToFileURL } = require('node:url');
 
 const ROOT = path.resolve(__dirname, '..');
 const LIVE_URL = 'https://dellivery-ndr-rescue-six-zeta.vercel.app';
-const PRINT_DATE = '26 December 2026';
+const PRINT_DATE = '29 December 2026';
 
 function arg(name, def) {
   const i = process.argv.indexOf('--' + name);

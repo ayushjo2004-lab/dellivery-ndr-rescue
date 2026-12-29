@@ -261,8 +261,8 @@ const BLOB_STATE_PATH = 'ndr/rescue-kv-state.json';
 
 /**
  * Vercel Blob driver (first-party, private store). The whole KV namespace lives in one private
- * JSON blob so every serverless function reads the same current state. Chosen automatically
- * when BLOB_READ_WRITE_TOKEN is present.
+ * JSON blob so every serverless function reads the same current state. Optional fallback:
+ * selected when BLOB_READ_WRITE_TOKEN is present and no higher-priority store is configured.
  */
 export class BlobKvDriver implements KvDriver {
   readonly kind = 'blob' as const;

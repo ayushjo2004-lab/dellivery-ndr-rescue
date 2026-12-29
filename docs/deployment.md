@@ -9,25 +9,25 @@
 | Vercel CLI auth | `ayushjo2004-3086` (logged in via device flow) |
 | GitHub repo | https://github.com/ayushjo2004-lab/dellivery-ndr-rescue (public, `main`) |
 | Runtime | Next.js 16.5.3 on Vercel Functions (Node), `maxDuration = 60` |
-| Store driver | **`blob`** — private Vercel Blob store `dellivery-ndr-kv` (iad1), durable across lambdas and cold starts (see §3) |
+| Store driver | **`postgres`** — Neon Postgres resource `dellivery-ndr-db` via Vercel Marketplace, tables `ndr_kv` / `ndr_kv_set`, durable across lambdas and cold starts (see §3) |
 | Eval hooks | Enabled (`EVAL_HOOKS_ENABLED=true`) |
 | LLM fallback | Enabled server-side if `GROQ_API_KEY` is set (deterministic path works without it) |
 | Cron | Daily 00:00 UTC in `vercel.json` due to Hobby plan limit (see §5) |
 | GitHub auto-deploy | Not connected — needs a GitHub Login Connection on the Vercel account (see §4) |
-| TMS sandbox | GETs work; POSTs returned `500 INTERNAL` during final verification (see §8) |
+| TMS sandbox | Recovered 29 Dec 2026; live demo, confirmed write-back, import and 18/18 smoke pass (historical outage: see §8) |
 
 Verify at any time:
 
 ```bash
 curl -s https://dellivery-ndr-rescue-six-zeta.vercel.app/api/health
-# {"ok":true,...,"store":"blob","eval_hooks_enabled":true,...}
+# {"ok":true,...,"store":"postgres","eval_hooks_enabled":true,...}
 ```
 
 ## 2. Vercel deployment (already provisioned)
 
 The project is linked locally (`.vercel/project.json`, gitignored) and all production/preview/development env vars are set:
 
-`TMS_BASE_URL`, `TMS_API_KEY`, `EVAL_HOOKS_ENABLED`, `GROQ_API_KEY`, `GROQ_MODEL`, `APP_SECRET`, `REMINDER_DELAY_MINUTES`, `HANDOFF_DELAY_MINUTES`, `MESSAGING_COST_PER_MESSAGE_INR`, `BLOB_READ_WRITE_TOKEN`, `NEXT_PUBLIC_APP_URL` (`https://dellivery-ndr-rescue-six-zeta.vercel.app`).
+`TMS_BASE_URL`, `TMS_API_KEY`, `EVAL_HOOKS_ENABLED`, `GROQ_API_KEY`, `GROQ_MODEL`, `APP_SECRET`, `REMINDER_DELAY_MINUTES`, `HANDOFF_DELAY_MINUTES`, `MESSAGING_COST_PER_MESSAGE_INR`, `NEXT_PUBLIC_APP_URL` (`https://dellivery-ndr-rescue-six-zeta.vercel.app`), plus the Neon integration variables `DATABASE_URL`, `POSTGRES_URL`, `DATABASE_URL_UNPOOLED`, `POSTGRES_URL_NON_POOLING`, `POSTGRES_URL_NO_SSL`, `POSTGRES_URL_PRISMA_URL`, `PGHOST`, `PGUSER`, `PGPASSWORD`, `PGDATABASE`, `POSTGRES_HOST`, `POSTGRES_USER`, `POSTGRES_PASSWORD`, `POSTGRES_DATABASE`, `NEON_PROJECT_ID`, `NEON_DATA_API_URL`. The legacy `BLOB_READ_WRITE_TOKEN` remains in env but is ignored while `DATABASE_URL`/`POSTGRES_URL` are present.
 
 Redeploy after any change:
 
@@ -51,34 +51,43 @@ vercel env set NAME=value -e production -e preview -e development --force
 npm i -g vercel@latest
 vercel login                                   # or vercel signup
 vercel link --yes --project dellivery-ndr-rescue --scope <team>
-# add env vars (vercel env set --file values.env -e production -e preview -e development --force)
+vercel install neon --name dellivery-ndr-db --json   # provisions Neon and injects DATABASE_URL / POSTGRES_URL
+# add the app env vars (vercel env set --file values.env -e production -e preview -e development --force)
 vercel deploy --prod --yes
 ```
 
 > First attempt in this project failed with: *“Hobby accounts are limited to daily cron jobs. This cron expression (`*/15 * * * *`) would run more than once per day.”* `vercel.json` now uses `0 0 * * *` so Hobby accepts the build.
 
-## 3. Durable store — Vercel Blob (attached and verified)
+## 3. Durable store — Neon Postgres (attached and verified)
 
-**Why:** Vercel Functions have ephemeral filesystems and run as multiple lambdas. Without a shared store, cold starts or parallel lambdas can lose or split state. Production therefore uses the first-party **Vercel Blob** driver.
+**Why:** Vercel Functions have ephemeral filesystems and run as multiple lambdas. Without a shared store, cold starts or parallel lambdas can lose or split state. Production therefore uses the **Neon Postgres** driver via the Vercel Marketplace integration.
 
-**Current status:** the private Blob store `dellivery-ndr-kv` (region `iad1`, id `store_a0vJsEBi5HZAX0sC`) is attached to the project, and `BLOB_READ_WRITE_TOKEN` is present in Production, Preview and Development. `GET /api/health` reports `"store":"blob"`. No Marketplace terms acceptance is pending.
+**History:** Production originally used a private Vercel Blob store (`dellivery-ndr-kv`, id `store_a0vJsEBi5HZAX0sC`). On 26 Dec 2026 the team-level Blob store was suspended (`limits-exceeded-suspended`, `usageQuotaExceeded: true`, team feature block until 25 Jan 2027), so `POST /api/demo/start` and `POST /api/ops/import` returned 500 while reads silently returned empty state. Upstash Redis was evaluated, but installing `upstash/upstash-kv` requires accepting Upstash Marketplace terms in the Vercel dashboard (`integration_terms_acceptance_required`) and the CLI refuses non-interactive acceptance. On 29 Dec 2026 the Neon integration was installed instead; its terms accept via CLI, it runs on the free tier, and it provisions in under a minute.
 
-**How the driver works (`src/lib/store/kv.ts` → `BlobKvDriver`, `@vercel/blob` 3.0.1):**
+**Current status:** Neon resource `dellivery-ndr-db` (id `store_OzjRKgn0TBzdvwrC`, integration `neon`) is connected to `dellivery-ndr-rescue` in `aj-team15`. The integration added `DATABASE_URL`, `POSTGRES_URL` and the related `PG*`/`POSTGRES_*` variables to Production, Preview and Development. `GET /api/health` reports `"store":"postgres"`.
 
-- The whole KV namespace lives in one private blob, `ndr/rescue-kv-state.json` (`{ strings, sets }`). Reads use `get(..., { access: 'private', useCache: false })`; a missing state blob is treated as empty state.
-- Writes run inside a read-modify-write loop (up to 8 attempts) and use an unconditional `put(..., { access: 'private', addRandomSuffix: false, allowOverwrite: true, contentType: 'application/json' })`. There is no ETag precondition: an earlier `ifMatch` approach failed in production with `Vercel Blob: Precondition failed: ETag mismatch.`
-- Driver selection order: `STORE_DRIVER=memory` → Upstash REST env (`UPSTASH_REDIS_REST_*` / `KV_REST_API_*`) → `BLOB_READ_WRITE_TOKEN` → warm-lambda memory fallback on Vercel → local `.data/kv.json`. Unit tests force memory.
-- Verified live: conversations, messages, pending writes, reminders, ops list/detail/metrics, voice tasks and STOP flags persist and are shared across lambdas. The live smoke run writes, ticks and reads state back across separate requests; 17/18 checks pass, with the only failure being the upstream TMS POST write.
+**How the driver works (`src/lib/store/kv.ts` → `PostgresKvDriver`, `@neondatabase/serverless` 1.2.2):**
 
-**Optional alternative — Upstash Redis REST:** set `UPSTASH_REDIS_REST_URL` and `UPSTASH_REDIS_REST_TOKEN` (or `KV_REST_API_*`); the driver switches to `upstash` automatically on the next deploy, before Blob is considered.
+- Queries go over Neon's stateless HTTP SQL endpoint (`neon(connectionString)`), so serverless lambdas need no TCP connection pool and each query is an independent HTTPS round trip.
+- Two tables implement the KV contract: `ndr_kv (key text primary key, value text not null)` for strings and `ndr_kv_set (key text not null, member text not null, primary key (key, member))` for sets. Schema is created lazily with `CREATE TABLE IF NOT EXISTS` on the first query per process.
+- Conversation records still live under one logical key (`ndr:conversations:v1`) as a JSON array, updated with the existing read-modify-write retry loop; Postgres replaces the single-blob backing store.
+- Driver selection order: `STORE_DRIVER=memory` → `STORE_DRIVER=file` → Upstash REST env (`UPSTASH_REDIS_REST_*` / `KV_REST_API_*`) → Postgres (`DATABASE_URL` / `POSTGRES_URL`) → Vercel Blob (`BLOB_READ_WRITE_TOKEN`) → warm-lambda memory fallback on Vercel → local `.data/kv.json`. Unit tests force memory.
+- Verified live 29 Dec 2026: `/api/health` → `store: "postgres"`; `POST /api/demo/start` (201) → two customer messages → confirmed re-attempt write-back `succeeded` on attempt 1; `POST /api/ops/import` created 8 conversations; ops list/detail/metrics, voice queue, eval report and cron all returned 200; `npm run smoke` passed 18/18 checks.
+
+**Optional alternatives:**
+
+- **Upstash Redis REST:** set `UPSTASH_REDIS_REST_URL` and `UPSTASH_REDIS_REST_TOKEN` (or `KV_REST_API_*`); the driver switches to `upstash` automatically on the next deploy, before Postgres is considered. To provision through Vercel Marketplace, the account owner must first accept Upstash's terms at `https://vercel.com/aj-team15/~/integrations/accept-terms/upstash?source=cli` while logged in as the team owner.
+- **Vercel Blob:** `BLOB_READ_WRITE_TOKEN` is still checked after Postgres. The old `dellivery-ndr-kv` store remains suspended and should not be relied on.
 
 **Check:**
 
 ```bash
 curl -s https://dellivery-ndr-rescue-six-zeta.vercel.app/api/health
-# → "store":"blob"
-vercel env ls | Select-String -Pattern 'BLOB|UPSTASH'
+# → "store":"postgres"
+vercel env ls | Select-String -Pattern 'DATABASE_URL|POSTGRES_URL|UPSTASH|BLOB'
 ```
+
+**Local development note:** `vercel env pull .env.local` downloads `DATABASE_URL`, so local dev would otherwise talk to the production Neon database. Add `STORE_DRIVER=file` to `.env.development.local` (local-only, gitignored) so `npm run dev` uses `.data/kv.json` instead; this machine already has that file. If your local DNS cannot resolve `*.neon.tech`, `STORE_DRIVER=file` also avoids `fetch failed` errors; production is unaffected.
 
 ## 4. GitHub auto-deploy (action needed)
 
@@ -147,7 +156,7 @@ BASE_URL=https://dellivery-ndr-rescue-six-zeta.vercel.app TMS_API_KEY=<key> npm 
 BASE_URL=http://localhost:3000 TMS_API_KEY=<key> npm run smoke
 ```
 
-`scripts/live-smoke.ts` also accepts `--base`, `--key`, `--passcode` flags. The production smoke expects `eval_hooks_enabled=true`; if TMS POSTs are down, the single “eval outcome + idempotent TMS write” check will fail while the other 17 pass.
+`scripts/live-smoke.ts` also accepts `--base`, `--key`, `--passcode` flags. The production smoke expects `eval_hooks_enabled=true`; latest run on 29 Dec 2026 passed **18/18** checks (including confirmed, idempotent TMS write-back). If TMS POSTs are down again, the “eval outcome + idempotent TMS write” check will fail while the other 17 pass.
 
 ### Manual eval-hook check
 
@@ -166,7 +175,9 @@ curl -s -X POST "$BASE/api/eval/conversations/$CID/reminder" -H 'Content-Type: a
 
 (`jq` optional; response fields are documented in `README.md`.)
 
-## 8. TMS sandbox outage runbook (26 Dec 2026)
+## 8. TMS sandbox outage runbook (26 Dec 2026, recovered 29 Dec 2026)
+
+**Status:** the sandbox recovered by 29 Dec 2026. Live verification that day passed `npm run smoke` **18/18** (including `POST /v1/sandbox/ndr` and a confirmed re-attempt write-back), `POST /api/demo/start`, and `POST /api/ops/import`. The playbook below remains the procedure for any future upstream write outage.
 
 **Observed:** from at least 07:17 to 08:00+ UTC on 26 Dec 2026, `POST /v1/sandbox/ndr`, `POST /v1/sandbox/tenants` and `POST /v1/shipments/{awb}/*` returned HTTP 500 `{"error":{"code":"INTERNAL","message":"Unexpected error"}}` via CloudFront for both the primary and a freshly minted scratch key. `GET /v1/ndr`, `GET /v1/shipments/{awb}` and `GET /v1/pincodes/{pincode}` continued to work.
 
@@ -201,7 +212,7 @@ GROQ_MODEL=openai/gpt-oss-120b
 - [ ] Use a strong random `APP_SECRET`; rotating it invalidates stored conversation TMS keys (re-import via `POST /api/ops/import`).
 - [ ] Set `OPS_PASSCODE` and `CRON_SECRET` for any deployment that is not an open evaluator demo; `/api/ops/*` is otherwise public.
 - [ ] Limit `/api/eval/*` exposure with `EVAL_HOOKS_ENABLED=false` outside evaluation windows.
-- [ ] Confirm `/api/health` → `store: "blob"` and `BLOB_READ_WRITE_TOKEN` is set in all Vercel environments (or configure Upstash and confirm `store: "upstash"`).
+- [ ] Confirm `/api/health` → `store: "postgres"` and `DATABASE_URL`/`POSTGRES_URL` are set in all Vercel environments (or configure Upstash and confirm `store: "upstash"`).
 - [ ] Set up a 5–15 minute external cron hitting `/api/cron/tick` with the secret.
 - [ ] Review `GET /api/ops/voice` queue periodically; tasks contain only masked phone numbers, first name, language, reason and AWB.
 - [ ] Monitor failed write-backs and handoffs in the ops desk daily; retry with the same key.
@@ -210,11 +221,13 @@ GROQ_MODEL=openai/gpt-oss-120b
 
 | Symptom | Cause | Fix |
 |---|---|---|
-| `/api/health` → `store: "memory"` on Vercel | No Blob or Upstash env | Set `BLOB_READ_WRITE_TOKEN` (attach a Blob store, §3) or Upstash env, then redeploy |
+| `/api/health` → `store: "memory"` on Vercel | No Postgres, Upstash or Blob env | Attach Neon (`vercel install neon --name dellivery-ndr-db --json`, §3) or set Upstash env, then redeploy |
+| `/api/health` → `store: "blob"` and writes return 500 `store has been suspended` | Postgres/Upstash env missing, so driver fell back to the suspended Blob store | Attach Neon and redeploy; confirm `store: "postgres"` (§3) |
+| Local API calls fail with `fetch failed` / `ENOTFOUND *.neon.tech` | Local DNS cannot resolve the Neon endpoint | Run locally with `STORE_DRIVER=file` (`.env.development.local`) or use a network that resolves `neon.tech` |
 | Eval routes return `404 EVAL_HOOKS_DISABLED` | `EVAL_HOOKS_ENABLED` not `true` | `vercel env set EVAL_HOOKS_ENABLED=true ...` and redeploy |
 | Deploy fails with Hobby cron error | Sub-daily cron expression | Keep `0 0 * * *` on Hobby or upgrade / use external scheduler |
 | `vercel git connect` → `userActionRequired` | No GitHub Login Connection | Connect GitHub at Vercel account settings → Connections (§4) |
-| Demo start returns TMS 500 | Sandbox POST outage | Wait/retry; seeding still imports via GET; write-backs hand off safely |
+| Demo start returns TMS 500 | Sandbox POST outage | Wait/retry; seeding still imports via GET; write-backs hand off safely (§8) |
 | Eval create returns 401/404 from TMS | Bad `tms_api_key` or no open AWB | Mint a key (`POST /v1/sandbox/tenants`) and use an open AWB from `GET /v1/ndr?status=open` |
-| Conversations vanish on Vercel | Missing Blob/Upstash env → memory fallback | Confirm `store: "blob"` and `BLOB_READ_WRITE_TOKEN` in all environments (§3) |
+| Conversations vanish on Vercel | Missing Postgres/Upstash/Blob env → memory fallback | Confirm `store: "postgres"` and `DATABASE_URL`/`POSTGRES_URL` in all environments (§3) |
 | `costPerRescueInr` seems high | Small denominator (few rescues) or human messages counted | Expected; formula = (messaging + LLM) ÷ rescued. Eval baseline: ₹0.5377 |

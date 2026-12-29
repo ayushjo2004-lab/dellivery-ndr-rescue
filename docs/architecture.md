@@ -17,7 +17,7 @@ flowchart LR
     ENG[Conversation engine<br/>engine.ts]
     SAFE[Safety: guard + PII]
     LLM[LLM fallback<br/>Groq · classification only]
-    STORE[(Conversation store<br/>Vercel Blob / Upstash / file / memory)]
+    STORE[(Conversation store<br/>Neon Postgres / Upstash / Blob / file / memory)]
     VCQ[(Voice callback queue)]
   end
 
@@ -190,12 +190,14 @@ stateDiagram-v2
 `src/lib/store/kv.ts` picks a driver in this order:
 
 1. `STORE_DRIVER=memory` → in-process map (unit tests, harness).
-2. `UPSTASH_REDIS_REST_URL` + `UPSTASH_REDIS_REST_TOKEN` (or `KV_REST_API_URL`/`KV_REST_API_TOKEN`) → optional Upstash REST driver.
-3. `BLOB_READ_WRITE_TOKEN` → **Vercel Blob driver (production)**. The KV namespace is stored in the private blob `ndr/rescue-kv-state.json` in store `dellivery-ndr-kv`; reads use `get(..., { access: 'private', useCache: false })` and writes are unconditional `put(..., { allowOverwrite: true })` inside a read-modify-write retry loop.
-4. `STORE_DRIVER=file` or local non-Vercel with no Blob/Upstash env → JSON file `.data/kv.json`.
-5. On Vercel with neither Blob nor Upstash env → warm-lambda memory fallback with a warning (not used in the current production deployment, where `/api/health` reports `store: "blob"`).
+2. `STORE_DRIVER=file` → JSON file `.data/kv.json` (explicit local dev; keeps local demos off the production database even when `DATABASE_URL` is present).
+3. `UPSTASH_REDIS_REST_URL` + `UPSTASH_REDIS_REST_TOKEN` (or `KV_REST_API_URL`/`KV_REST_API_TOKEN`) → optional Upstash REST driver.
+4. `DATABASE_URL` or `POSTGRES_URL` → **Postgres driver (production)** on Neon's stateless HTTP driver (`@neondatabase/serverless`). Two tables model the KV contract: `ndr_kv (key text primary key, value text not null)` and `ndr_kv_set (key text not null, member text not null, primary key (key, member))`. Schema is created lazily with `CREATE TABLE IF NOT EXISTS`; each statement is a stateless HTTPS round trip, so lambdas need no connection pool. The Vercel Marketplace Neon resource `dellivery-ndr-db` supplies the connection URL.
+5. `BLOB_READ_WRITE_TOKEN` → optional Vercel Blob fallback driver. The original production store (`dellivery-ndr-kv`) was suspended for quota on 26 Dec 2026 and superseded by Postgres.
+6. On Vercel with none of the above env vars → warm-lambda memory fallback with a warning.
+7. Otherwise → JSON file `.data/kv.json`.
 
-Conversation records are stored under a single key (`ndr:conversations:v1`) as an array; writes are read-modify-write. For pilot volume (hundreds of conversations) this is simple and fast; Redis hashing per conversation is the scaling path.
+Current production `/api/health` reports `store: "postgres"`. Conversation records are still stored under a single logical key (`ndr:conversations:v1`) as a JSON array, read-modify-written through the KV contract; in Postgres that array is one `ndr_kv` row. For pilot volume (hundreds of conversations) this is simple and fast; per-conversation records or Redis keys are the scaling path.
 
 ### 5.2 Conversation record (server-only fields)
 
@@ -270,7 +272,7 @@ All routes are Node runtime, `dynamic = 'force-dynamic'` and return `Cache-Contr
 | Component | Free-tier choice | Notes |
 |---|---|---|
 | App hosting | Vercel (Hobby) Next.js 16 | Project `aj-team15/dellivery-ndr-rescue`; production alias `https://dellivery-ndr-rescue-six-zeta.vercel.app` |
-| Durable store | Vercel Blob private store `dellivery-ndr-kv` (`BLOB_READ_WRITE_TOKEN`), `@vercel/blob` | KV namespace saved in private blob `ndr/rescue-kv-state.json`; reads are uncached, writes are read-modify-write with retries. Upstash REST env vars remain an optional alternative driver |
+| Durable store | Neon Postgres via Vercel Marketplace (`dellivery-ndr-db`), `@neondatabase/serverless` | KV contract stored in `ndr_kv` and `ndr_kv_set`, queried over stateless HTTPS; schema created lazily. Upstash REST and Vercel Blob remain optional fallback drivers |
 | Scheduling | Vercel Cron daily (Hobby limit) + external 5–15 min scheduler or Pro | `/api/cron/tick`; eval hooks provide deterministic clock |
 | LLM fallback | Groq API (optional) | Only sanitised classification; deterministic path never calls it |
 | TMS | Provided sandbox | Outage-safe degradation described in §4.4 |
@@ -289,8 +291,8 @@ All routes are Node runtime, `dynamic = 'force-dynamic'` and return `Cache-Contr
 | Deterministic engine + templates, LLM only as classifier | 300/300 harness accuracy, ₹0 token cost per normal conversation, zero PII exposure risk for address turns, no hallucinated promises | Less open-ended conversation; ambiguous messages fall back to clarifying questions or sanitised LLM classification |
 | Idempotency keys derived from AWB + canonical payload | Survives retries, cold starts, restarts, duplicate confirmations and ops replays without storing key state on the TMS | A genuinely different reschedule for the same slot is (correctly) treated as the same intent; changing date/slot changes the key |
 | Verify-after-ambiguous instead of blind retry | Lost responses cannot become double writes; the harness injects 56 such failures | One extra GET on failure (still within 30/min budget) |
-| Single KV key for conversations | Simplest portable store across file/memory/Upstash/Blob; fine for pilot volume | Whole-array read-modify-write doesn't scale to tens of thousands of live conversations; shard per conversation or per brand later |
+| Single KV key for conversations | Simplest portable store across file/memory/Upstash/Postgres/Blob; fine for pilot volume | Whole-array read-modify-write doesn't scale to tens of thousands of live conversations; shard per conversation or per brand later |
 | Eval virtual clock separate from real clock | Evaluators can test reminders/handoff deterministically without waiting 30–60 minutes or affecting demo data | Production still needs a real scheduler; Hobby cron is once daily so add an external trigger |
 | WhatsApp-style web demo instead of BSP onboarding | 5-day scope; BSP onboarding takes days/weeks and business approval | Adapter boundary is small: `handleCustomerMessage()` + message store are transport-agnostic |
 | Ops console open by default, optional passcode | Evaluators can click straight in; passcode can be switched on with `OPS_PASSCODE` | Add real SSO/role-based auth before production |
-| Durable store via Blob (Upstash optional) | No database to provision; first-party Vercel Blob store survives cold starts and shares state across lambdas | Whole-namespace read-modify-write is fine for hundreds of conversations; move to Upstash Redis or per-conversation records at larger volume. `/api/health` reports `store` |
+| Durable store via Postgres/Neon (Upstash and Blob optional) | Managed Postgres attached through Vercel Marketplace with no browser terms block; stateless HTTP queries survive cold starts and share state across lambdas, and the KV adapter keeps the store pluggable | Whole-namespace read-modify-write is fine for hundreds of conversations; move to per-conversation rows or Upstash Redis at larger volume. `/api/health` reports `store` |

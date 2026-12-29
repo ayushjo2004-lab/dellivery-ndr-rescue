@@ -28,12 +28,12 @@ const read = (rel) => fs.readFileSync(path.join(ROOT, rel), 'utf8').replace(/\r\
 
 // Status shown in Appendix C. Keep this in sync with the final verification run.
 const STATUS = {
-  storeKind: 'blob',
-  smokeHtml: '<span class="warn">17 / 18 checks</span> — the single failing check is the TMS sandbox write (upstream POST 500 during verification). The failed write-back is recorded and handed to ops. Running the same smoke against the local fault-injecting mock TMS passes 18/18.',
-  storeHtml: '<span class="ok">Vercel Blob (private)</span> — store <code>dellivery-ndr-kv</code> (iad1) is attached to the project and <code>BLOB_READ_WRITE_TOKEN</code> is present in Production, Preview and Development. Persistence verified locally and live: conversations, reminders, ops metrics and voice tasks are shared across lambdas and survive cold starts.',
+  storeKind: 'postgres',
+  smokeHtml: '<span class="ok">18 / 18 checks pass</span> — live production smoke against the alias on 29 Dec 2026, including a confirmed idempotent TMS write-back, STOP opt-out, reminder clock, ops metrics, voice queue and eval report.',
+  storeHtml: '<span class="ok">Neon Postgres (Vercel Marketplace)</span> — resource <code>dellivery-ndr-db</code> is connected to the project and the integration set <code>DATABASE_URL</code> / <code>POSTGRES_URL</code> in Production, Preview and Development; tables <code>ndr_kv</code> and <code>ndr_kv_set</code> are created lazily. Persistence verified live: conversations, confirmed write-backs, reminders, ops metrics and demo/eval state are shared across lambdas and survive cold starts.',
   cronHtml: '<span class="warn">Daily</span> at <code>0 0 * * *</code> (Hobby limit). Add a free external scheduler every 5–15 min, or upgrade the plan, for production reminders.',
   gitHtml: '<span class="warn">Manual CLI deploys</span> — GitHub auto-deploy needs a GitHub Login Connection on the Vercel account.',
-  store: 'Production uses the Vercel Blob KV driver (<code>store: "blob"</code>): the whole KV namespace lives in the private blob <code>ndr/rescue-kv-state.json</code> in store <code>dellivery-ndr-kv</code> (iad1), authenticated by <code>BLOB_READ_WRITE_TOKEN</code>. Cross-lambda persistence was verified live — conversations, reminders, ops metrics and voice tasks are shared across lambdas and survive cold starts. Upstash Redis REST remains an optional alternative driver; no account-owner action is pending.',
+  store: 'Production uses the Neon Postgres KV driver (<code>store: "postgres"</code>): the namespace lives in tables <code>ndr_kv</code> and <code>ndr_kv_set</code> in the Marketplace resource <code>dellivery-ndr-db</code>, queried over Neon’s stateless HTTP driver with <code>DATABASE_URL</code>. It replaced the original private Vercel Blob store (<code>dellivery-ndr-kv</code>), which was suspended on 26 Dec 2026 after its quota was exceeded; the Blob driver remains as an optional fallback and Upstash Redis REST remains an optional alternative. Cross-lambda persistence was verified live on 29 Dec 2026 — conversations, write-backs, reminders, ops metrics and voice tasks are shared across lambdas and survive cold starts.',
   cron: '<code>vercel.json</code> schedules <code>/api/cron/tick</code> daily at 00:00 UTC for the daily sweep; add a free external scheduler (cron-job.org, GitHub Actions) every 5–15 minutes for real 30-minute reminders.',
   git: 'Production deploys are manual via Vercel CLI. Connect GitHub under Vercel Account → Settings → Connections to enable auto-deploy on push.',
 };
@@ -98,9 +98,9 @@ const parts = [
   mdPart({
     id: 'part-deployment',
     num: 'Part V',
-    badge: 'Vercel · Blob · Cron · Outage runbook',
+    badge: 'Vercel · Neon Postgres · Cron · Outage runbook',
     title: 'Deployment & operations runbook',
-    sub: 'The live Vercel deployment, durable Blob storage, scheduling, seeding, verification and what to do when the TMS has an outage.',
+    sub: 'The live Vercel deployment, durable Neon Postgres storage, scheduling, seeding, verification and what to do when the TMS has an outage.',
     file: 'docs/deployment.md',
   }),
   renderAppendixApi(

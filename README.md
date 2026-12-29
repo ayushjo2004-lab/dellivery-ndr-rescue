@@ -84,7 +84,7 @@ Service layer ──► Conversation Engine (deterministic NLU + templates)
         │                  ├─ Safety guard / PII redaction / STOP
         │                  └─ optional Groq classification (sanitised text only)
         ▼
-Conversation Store (Vercel Blob in prod · JSON file locally · memory in tests)
+Conversation Store (Neon Postgres in prod · JSON file locally · memory in tests)
         │   conversation, messages, pending action, encrypted TMS key, events
         ▼
 TMS Client — 30 req/min per-key limiter · retries + backoff · Idempotency-Key
@@ -200,7 +200,7 @@ Full report: [`data/eval_report.json`](data/eval_report.json). The committed rep
 | Production alias | **https://dellivery-ndr-rescue-six-zeta.vercel.app** |
 | Vercel project | `aj-team15/dellivery-ndr-rescue` |
 | Runtime | Next.js 16.5.3 on Vercel Functions (Node), `maxDuration = 60` |
-| Durable store | Vercel Blob private store `dellivery-ndr-kv` (`iad1`), `BLOB_READ_WRITE_TOKEN`; `/api/health` reports `"store": "blob"` |
+| Durable store | Neon Postgres via Vercel Marketplace (`dellivery-ndr-db`), `@neondatabase/serverless`; `/api/health` reports `"store": "postgres"` |
 | Eval hooks | Enabled (`EVAL_HOOKS_ENABLED=true`) |
 | LLM fallback | Enabled server-side when `GROQ_API_KEY` is set (deterministic path needs no LLM) |
 | Cron | Daily `0 0 * * *` in `vercel.json` (Hobby limit) — add an external 5–15 min scheduler for production reminders |
@@ -212,16 +212,16 @@ Full runbook — environment provisioning, durable store details, seeding, verif
 
 ```bash
 curl -s https://dellivery-ndr-rescue-six-zeta.vercel.app/api/health
-# {"ok":true,...,"store":"blob","eval_hooks_enabled":true,"llm_fallback":true,...}
+# {"ok":true,...,"store":"postgres","eval_hooks_enabled":true,"llm_fallback":true,...}
 ```
 
 ---
 
 ## Limitations & honest notes
 
-- **TMS sandbox POST outage (26 Dec 2026):** during final verification the sandbox's write endpoints (`POST /v1/sandbox/*`, `POST /v1/shipments/{awb}/*`) returned `500 INTERNAL` from CloudFront while GET endpoints worked. The app handles this gracefully: the failed write-back is recorded, the conversation is handed to ops with a safe same-key retry, and the ops UI shows the failure. This is an upstream sandbox failure; the deterministic harness independently covers the write path (224 applied writes, 56 lost-response recoveries). Live smoke passed 17/18 checks, with the only failure being the write-back success check.
+- **TMS sandbox POST outage (26 Dec 2026, recovered 29 Dec 2026):** during final verification on 26 Dec the sandbox's write endpoints (`POST /v1/sandbox/*`, `POST /v1/shipments/{awb}/*`) returned `500 INTERNAL` from CloudFront while GET endpoints worked. The app handled this gracefully: the failed write-back was recorded, the conversation was handed to ops with a safe same-key retry, and the ops UI showed the failure. By 29 Dec the sandbox had recovered; production live smoke passed **18/18 checks** including a confirmed, idempotent TMS write-back. The deterministic harness independently covers the write path (224 applied writes, 56 lost-response recoveries).
 - **Vercel Hobby cron:** Hobby accounts allow only one cron run per day, so `vercel.json` schedules `/api/cron/tick` daily at 00:00 UTC. For 30-minute reminders in production, add a 5–15 minute external scheduler (Pro cron, GitHub Actions, cron-job.org) calling `/api/cron/tick`, or use the deterministic eval hooks (`/api/eval/tick`) for testing. See [`docs/deployment.md`](docs/deployment.md).
-- **Durable store on Vercel:** production uses the `blob` driver on a private Vercel Blob store (`dellivery-ndr-kv`, authenticated by `BLOB_READ_WRITE_TOKEN`), so conversations, reminders, metrics and voice tasks are shared across lambdas and survive cold starts. Upstash Redis REST remains an optional alternative. Locally the store is the JSON file `.data/kv.json` unless Blob/Upstash env vars are set; tests use memory. See [`docs/deployment.md`](docs/deployment.md).
+- **Durable store on Vercel:** production uses the `postgres` driver on a Neon Postgres database (`dellivery-ndr-db`, provisioned through the Vercel Marketplace and connected via `DATABASE_URL`/`POSTGRES_URL`), so conversations, reminders, metrics and voice tasks are shared across lambdas and survive cold starts. KV entries live in tables `ndr_kv` and `ndr_kv_set`. The original Vercel Blob store (`dellivery-ndr-kv`) was suspended after its quota was exhausted and is retained only as an optional fallback driver; Upstash Redis REST is also supported when configured. Locally the store is the JSON file `.data/kv.json` unless a store env var is set (use `STORE_DRIVER=file` to keep local demos off the production database); tests use memory. See [`docs/deployment.md`](docs/deployment.md).
 - **WhatsApp transport:** the customer channel ships as a responsive WhatsApp-style web demo plus eval hooks and an optional TMS webhook. A production WhatsApp Business (BSP) adapter is an integration task, not part of the 5-day pilot scope.
 - **Voice calling (bonus):** the queue, PII-minimised task model, ops controls and optional `VOICE_PROVIDER_URL` webhook are implemented. Actual PSTN calling requires a telephony provider (Exotel/Plivo/etc.).
 - **LLM fallback:** deterministic NLU handles the pilot flows (and passes 300/300 without any LLM). The optional Groq fallback only classifies ambiguous messages using redacted text and never authors customer-facing replies.
@@ -244,7 +244,7 @@ dellivery-ndr-rescue/
 │     ├─ agent/              engine, nlu, parsers, copy, llm
 │     ├─ safety/             guard, pii
 │     ├─ tms/                client, limiter, idempotency, errors
-│     ├─ store/              kv drivers (memory / file / blob / upstash), conversation-store
+│     ├─ store/              kv drivers (memory / file / upstash / postgres / blob), conversation-store
 │     ├─ server/             service, eval-tick, voice-queue, http
 │     ├─ eval/               mock-tms
 │     ├─ metrics.ts          KPIs, cost per rescue, client-safe view
@@ -260,7 +260,7 @@ dellivery-ndr-rescue/
 |---|---|
 | [`docs/discovery.md`](docs/discovery.md) | Problem, users, desk rules R1–R12, scope, risks and open questions |
 | [`docs/architecture.md`](docs/architecture.md) | System context, engine flow, TMS write-back state machine, privacy and trade-offs |
-| [`docs/deployment.md`](docs/deployment.md) | Vercel deployment, Blob/Upstash storage, cron, seeding, verification and TMS outage runbook |
+| [`docs/deployment.md`](docs/deployment.md) | Vercel deployment, Neon Postgres/Upstash storage, cron, seeding, verification and TMS outage runbook |
 | [`docs/Dellivery-NDR-Rescue-Handbook.pdf`](docs/Dellivery-NDR-Rescue-Handbook.pdf) | Print-ready handbook: discovery, architecture, product tour, evaluation results, runbook, API and verification log |
 
 ---

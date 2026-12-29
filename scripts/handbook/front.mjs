@@ -2,7 +2,7 @@
 
 export const LIVE_URL = 'https://dellivery-ndr-rescue-six-zeta.vercel.app';
 export const GITHUB_URL = 'https://github.com/ayushjo2004-lab/dellivery-ndr-rescue';
-export const PRINT_DATE = '26 December 2026';
+export const PRINT_DATE = '29 December 2026';
 
 export const TOC = [
   { id: 'exec', kicker: 'Summary', title: 'Executive summary', desc: 'The brief, what shipped and the numbers at a glance' },
@@ -10,7 +10,7 @@ export const TOC = [
   { id: 'part-architecture', kicker: 'Part II', title: 'Architecture', desc: 'System context, engine, write-back safety, privacy and trade-offs' },
   { id: 'part-tour', kicker: 'Part III', title: 'Product tour', desc: 'Ops cockpit, verified write-back, evaluation tab, customer demo, brief' },
   { id: 'part-results', kicker: 'Part IV', title: 'Evaluation results', desc: 'The 300-conversation harness: accuracy, fault injection, safety, cost' },
-  { id: 'part-deployment', kicker: 'Part V', title: 'Deployment & operations', desc: 'Vercel, Blob storage, cron, seeding and outage runbook' },
+  { id: 'part-deployment', kicker: 'Part V', title: 'Deployment & operations', desc: 'Vercel, Neon Postgres storage, cron, seeding and outage runbook' },
   { id: 'appendix-api', kicker: 'Appendix A', title: 'API reference', desc: 'Eval hooks, ops, demo, health, cron and webhook routes' },
   { id: 'appendix-repo', kicker: 'Appendix B', title: 'Repository & commands', desc: 'npm scripts, repository layout and where each answer lives' },
   { id: 'appendix-verify', kicker: 'Appendix C', title: 'Verification log & limitations', desc: 'Checks run, results observed and honest known gaps' },
@@ -85,7 +85,7 @@ export function renderToc(tocPages = {}) {
     <div class="callout">
       <div class="callout-title">How to read this handbook</div>
       <p style="margin-bottom:2pt"><strong>Short on time?</strong> Read the Executive summary and the Evaluation results (Part IV), then open the live app alongside the Product tour (Part III).</p>
-      <p style="margin-bottom:0"><strong>Operating it?</strong> Part V covers the live Vercel deployment, durable Blob storage, reminders, seeding, verification and the outage runbook. Appendices A–C cover the API, repository and verification log. All links are clickable in the PDF.</p>
+      <p style="margin-bottom:0"><strong>Operating it?</strong> Part V covers the live Vercel deployment, durable Neon Postgres storage, reminders, seeding, verification and the outage runbook. Appendices A–C cover the API, repository and verification log. All links are clickable in the PDF.</p>
     </div>
     <div class="callout dark">
       <div class="callout-title">Live &amp; source</div>

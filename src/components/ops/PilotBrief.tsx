@@ -356,8 +356,8 @@ export function PilotBrief({ onTab, onDemo }: { onTab: (tab: 'desk' | 'eval' | '
                   <small>29 req/min · backoff + jitter</small>
                 </div>
                 <div className="arch-node">
-                  <Database size={16} /> <strong>Vercel Blob store</strong>
-                  <small>conv history · AES-256-GCM TMS key</small>
+                  <Database size={16} /> <strong>Neon Postgres store</strong>
+                  <small>conv history · encrypted TMS key</small>
                 </div>
                 <div className="arch-node">
                   <Headset size={16} /> <strong>Ops console</strong>
@@ -449,7 +449,7 @@ export function PilotBrief({ onTab, onDemo }: { onTab: (tab: 'desk' | 'eval' | '
           </div>
           <p>
             Eval hooks are gated by <code>EVAL_HOOKS_ENABLED=true</code>. Every response is JSON; IDs are stable across
-            warm and cold serverless invocations with the durable Vercel Blob store attached.
+            warm and cold serverless invocations with the durable Neon Postgres store attached.
           </p>
         </div>
         <div className="endpoint-table-wrap">

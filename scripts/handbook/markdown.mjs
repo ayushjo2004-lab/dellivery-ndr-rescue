@@ -32,7 +32,7 @@ const FLOW_DIAGRAM = ` CUSTOMERS / OPS                   VERCEL — NEXT.JS 16 (
                                           │              ├─ Safety: guard + PII redaction
                                           │              ├─ Templates (copy.ts) ─► customer reply
                                           │              └─ LLM fallback (sanitised classification only)
-                                          ├──► Conversation store (Vercel Blob / Upstash / file / memory)
+                                          ├──► Conversation store (Neon Postgres / Upstash / Blob / file / memory)
                                           ├──► Voice callback queue (masked phone only)
                                           └──► TmsClient ──► Dellivery TMS (GET + POST write-backs)
 
