@@ -1,13 +1,15 @@
 import fs from 'node:fs/promises';
 import path from 'node:path';
+import { neon } from '@neondatabase/serverless';
 import { get as blobGet, put as blobPut } from '@vercel/blob';
 
 /**
  * Tiny key-value contract used by the conversation store.
- * Implementations: in-memory (tests), JSON file (local dev), Upstash Redis REST and Vercel Blob (production).
+ * Implementations: in-memory (tests), JSON file (local dev), Upstash Redis REST,
+ * Postgres/Neon (production) and Vercel Blob.
  */
 export interface KvDriver {
-  readonly kind: 'memory' | 'file' | 'upstash' | 'blob';
+  readonly kind: 'memory' | 'file' | 'upstash' | 'postgres' | 'blob';
   get(key: string): Promise<string | null>;
   set(key: string, value: string): Promise<void>;
   del(key: string): Promise<void>;
@@ -190,6 +192,71 @@ export class UpstashKvDriver implements KvDriver {
   }
 }
 
+/**
+ * Postgres driver on Neon's HTTP serverless driver (`@neondatabase/serverless`).
+ * Two small tables model the KV contract: `ndr_kv` (string values) and
+ * `ndr_kv_set` (set members). Chosen automatically when DATABASE_URL / POSTGRES_URL
+ * is present (the Vercel Neon integration sets both). Each query is a stateless
+ * HTTPS round trip, so it works from any lambda without connection pooling.
+ */
+export class PostgresKvDriver implements KvDriver {
+  readonly kind = 'postgres' as const;
+  private readonly sql: ReturnType<typeof neon>;
+  private schemaReady: Promise<void> | null = null;
+
+  constructor(connectionString: string) {
+    this.sql = neon(connectionString);
+  }
+
+  private ensureSchema(): Promise<void> {
+    if (!this.schemaReady) {
+      this.schemaReady = (async () => {
+        await this.sql`CREATE TABLE IF NOT EXISTS ndr_kv (key text PRIMARY KEY, value text NOT NULL)`;
+        await this.sql`CREATE TABLE IF NOT EXISTS ndr_kv_set (key text NOT NULL, member text NOT NULL, PRIMARY KEY (key, member))`;
+      })().catch((err) => {
+        this.schemaReady = null;
+        throw err;
+      });
+    }
+    return this.schemaReady;
+  }
+
+  async get(key: string): Promise<string | null> {
+    await this.ensureSchema();
+    const rows = (await this.sql`SELECT value FROM ndr_kv WHERE key = ${key}`) as Array<{ value: string }>;
+    return rows[0]?.value ?? null;
+  }
+
+  async set(key: string, value: string): Promise<void> {
+    await this.ensureSchema();
+    await this.sql`INSERT INTO ndr_kv (key, value) VALUES (${key}, ${value})
+      ON CONFLICT (key) DO UPDATE SET value = EXCLUDED.value`;
+  }
+
+  async del(key: string): Promise<void> {
+    await this.ensureSchema();
+    await this.sql`WITH d1 AS (DELETE FROM ndr_kv WHERE key = ${key}),
+      d2 AS (DELETE FROM ndr_kv_set WHERE key = ${key}) SELECT 1`;
+  }
+
+  async sadd(key: string, member: string): Promise<void> {
+    await this.ensureSchema();
+    await this.sql`INSERT INTO ndr_kv_set (key, member) VALUES (${key}, ${member})
+      ON CONFLICT (key, member) DO NOTHING`;
+  }
+
+  async srem(key: string, member: string): Promise<void> {
+    await this.ensureSchema();
+    await this.sql`DELETE FROM ndr_kv_set WHERE key = ${key} AND member = ${member}`;
+  }
+
+  async smembers(key: string): Promise<string[]> {
+    await this.ensureSchema();
+    const rows = (await this.sql`SELECT member FROM ndr_kv_set WHERE key = ${key} ORDER BY member`) as Array<{ member: string }>;
+    return rows.map((row) => row.member);
+  }
+}
+
 const BLOB_STATE_PATH = 'ndr/rescue-kv-state.json';
 
 /**
@@ -273,28 +340,35 @@ const g = globalThis as unknown as { __ndrKvDriver?: KvDriver };
 /**
  * Driver selection:
  *   1. STORE_DRIVER=memory  → in-memory (unit tests, harness)
- *   2. Upstash REST env     → production / preview on Vercel
- *   3. Vercel Blob token    → durable first-party store (no Marketplace terms needed)
- *   4. otherwise on Vercel  → warm-lambda memory fallback
- *   5. otherwise            → JSON file in .data/ (local development)
+ *   2. STORE_DRIVER=file    → local JSON file in .data/ (explicit local dev)
+ *   3. Upstash REST env     → optional Redis-compatible driver
+ *   4. Postgres/Neon env    → production durable store (DATABASE_URL / POSTGRES_URL)
+ *   5. Vercel Blob token    → optional blob-backed store
+ *   6. otherwise on Vercel  → warm-lambda memory fallback
+ *   7. otherwise            → JSON file in .data/ (local development)
  */
 export function getKvDriver(): KvDriver {
   if (g.__ndrKvDriver) return g.__ndrKvDriver;
   const explicit = (process.env.STORE_DRIVER || '').toLowerCase();
   const redisUrl = process.env.UPSTASH_REDIS_REST_URL || process.env.KV_REST_API_URL || '';
   const redisToken = process.env.UPSTASH_REDIS_REST_TOKEN || process.env.KV_REST_API_TOKEN || '';
+  const postgresUrl = process.env.DATABASE_URL || process.env.POSTGRES_URL || '';
   const blobToken = process.env.BLOB_READ_WRITE_TOKEN || '';
 
   if (explicit === 'memory') {
     g.__ndrKvDriver = new MemoryKvDriver();
+  } else if (explicit === 'file') {
+    g.__ndrKvDriver = new FileKvDriver();
   } else if (redisUrl && redisToken) {
     g.__ndrKvDriver = new UpstashKvDriver(redisUrl, redisToken);
+  } else if (postgresUrl) {
+    g.__ndrKvDriver = new PostgresKvDriver(postgresUrl);
   } else if (blobToken) {
     g.__ndrKvDriver = new BlobKvDriver();
   } else if (process.env.VERCEL) {
     // Serverless filesystems are ephemeral. Memory keeps a preview functional only
-    // within one warm lambda; attach Blob or Upstash for durable shared state.
-    console.warn('[store] No Upstash or Blob env found on Vercel — falling back to warm-lambda memory.');
+    // within one warm lambda; attach Postgres/Neon, Upstash or Blob for durable shared state.
+    console.warn('[store] No Postgres, Upstash or Blob env found on Vercel — falling back to warm-lambda memory.');
     g.__ndrKvDriver = new MemoryKvDriver();
   } else {
     g.__ndrKvDriver = new FileKvDriver();
